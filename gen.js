@@ -461,7 +461,13 @@ const BR = [
       [[vo(E * r1 / (r1 + r3)), 'That is across R1.'], [vo(E / 2), 'Halfway only if R1 = R3.'], ['0 V', 'Zero is the voltage ACROSS R5, not at the node.']],
       `Divider: ${E} × ${r3}/(${r1} + ${r3}) = ${vo(V)}. The other middle node has the same voltage, which is why R5 carries 0 A.`); }
 ];
-add('ch8.ex.3.0', ...BR);
+add('ch8.ex.3.0', ...BR,
+  C1('A bridge is NOT balanced. How do you find the current in R5?', 'Δ–Y conversion, mesh or nodal analysis', [['Remove R5 and use series–parallel', 'Removing R5 only works when it carries no current (balanced).'], ['Short R5', 'Nothing justifies shorting it.'], ['I<sub>5</sub> = E/R5', 'R5 sees only the difference between the two middle-node voltages.']], 'Unbalanced means the middle nodes are at different voltages, so R5 carries current and the network won’t reduce by series–parallel.'),
+  () => { const r1 = pick([2, 3, 4]), r3 = pick([4, 6, 8]), r2 = pick([3, 6, 9]), r4 = pick([6, 9, 12]), E = pick([12, 24]), va = E * r3 / (r1 + r3), vb = E * r4 / (r2 + r4);
+    if (Math.abs(va - vb) < 0.5) throw new Error('retry');
+    return X(`With R5 removed, a ${E} V bridge has R1 = ${r1} Ω over R3 = ${r3} Ω on one side and R2 = ${r2} Ω over R4 = ${r4} Ω on the other. What voltage would R5 see?`, vo(Math.abs(va - vb)),
+      [[vo(va), 'That is one middle node; R5 sees the DIFFERENCE.'], [vo(va + vb), 'Subtract the two node voltages.'], ['0 V', `Only if the ratios match (${fx(r1 / r3)} vs ${fx(r2 / r4)}).`]],
+      `Left middle: ${E} × ${r3}/${r1 + r3} = ${vo(va)}. Right middle: ${E} × ${r4}/${r2 + r4} = ${vo(vb)}. Difference ${vo(Math.abs(va - vb))}, so the bridge is unbalanced.`); });
 add('ch8.quiz.1', ...BR, () => { const r1 = pick([2, 3, 4]), km = pick([2, 1.5]), m = pick([2, 3]), r3 = r1 * km, r2 = r1 * m, r4 = r2 * km, E = pick([12, 18, 24]), rs = pick([1, 2, 3]);
   const I = E / (rs + par(r1 + r3, r2 + r4)), i1 = I * (r2 + r4) / (r1 + r3 + r2 + r4);
   return X(`Find the current through R1.`, am(i1),
@@ -720,15 +726,25 @@ add('ch11.quiz.2', IND[2], IND[3], () => { const n = pick([2, 3, 4]), l = pick([
 add('ch11.quiz.3', IND[5], CAP[5]);
 add('ch11.quiz.4', IND[4], IND[1]);
 
-/* Rotate through [original, ...ideas], never repeating the last idea used. */
-const LAST = {};
+/* Deal question TYPES from a shuffled deck per question: every click is a different
+   type until all have been used, then the deck reshuffles (never repeating the last one).
+   A type that needs re-rolling re-rolls its own numbers; it never falls back to another type. */
+const reroll = f => () => { for (let i = 0; i < 80; i++) { try { return f(); } catch (e) { if (e.message !== 'retry') throw e; } } mk.lax = true; try { return f(); } finally { mk.lax = false; } };
+const DECK = {}, LAST = {};
 for (const key of Object.keys(IDEAS)) {
   const base = G[key]; if (!base) continue;
-  const pool = [base, ...IDEAS[key]];
-  G[key] = () => { const last = LAST[key] === undefined ? 0 : LAST[key]; const opts = pool.map((_, i) => i).filter(i => i !== last); const i = pick(opts); LAST[key] = i; return pool[i](); };
+  const pool = [base, ...IDEAS[key]].map(reroll);
+  G[key] = () => {
+    if (!DECK[key] || !DECK[key].length) {
+      const last = LAST[key] === undefined ? 0 : LAST[key];          // the base type is what you saw first
+      const rest = shuffle(pool.map((_, i) => i).filter(i => i !== last));
+      DECK[key] = LAST[key] === undefined ? rest : rest.concat([last]);   // the last-seen type goes to the back
+    }
+    const i = DECK[key].shift(); LAST[key] = i; return pool[i]();
+  };
+  G[key].types = pool.length;
 }
-
 /* Re-roll values until four distinct, meaningful options come out. */
-for (const k of Object.keys(G)) { const f = G[k]; G[k] = () => { for (let i = 0; i < 60; i++) { try { return f(); } catch (e) { if (e.message !== 'retry') throw e; } } mk.lax = true; try { return f(); } finally { mk.lax = false; } }; }
+for (const k of Object.keys(G)) { if (IDEAS[k]) continue; const f = G[k]; G[k] = () => { for (let i = 0; i < 60; i++) { try { return f(); } catch (e) { if (e.message !== 'retry') throw e; } } mk.lax = true; try { return f(); } finally { mk.lax = false; } }; }
 window.GEN = G;
 })();
