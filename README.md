@@ -22,4 +22,4 @@ Then visit http://localhost:8000.
 - `index.html` – the page and app logic
 - `content.js` – chapter lessons, examples, chapter quizzes, final exam, video links
 - `sheet.js` – sheet problems used as the chapter final tests
-- `img/` – circuit diagrams and figures (all drawn for this project)
+- `img/` – circuit diagrams and graphs as themeable SVG (all drawn for this project); they draw themselves in on scroll and power up on hover or tap

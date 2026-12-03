@@ -53,6 +53,39 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,14px) 6
 .pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:auto}.pbar i{display:block;height:100%;background:var(--ph);width:0;transition:width .5s}
 .pct{font:500 13px "IBM Plex Mono",ui-monospace,monospace;color:var(--mut)}
 .card{background:var(--board);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+.cir{position:relative;margin:14px auto;max-width:640px;border-radius:12px;border:1px solid var(--line);color:var(--ink);padding:16px 16px 22px;cursor:pointer;
+background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mut) 28%,transparent) 1px,transparent 1.4px) 0 0/18px 18px,var(--board2);transition:border-color .3s,box-shadow .3s;min-height:120px}
+.cir.wide{max-width:none}
+.cir:hover,.cir.pwr{border-color:color-mix(in srgb,var(--ph) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--ph) 25%,transparent),0 8px 30px -12px color-mix(in srgb,var(--ph) 45%,transparent)}
+.cir::after{content:"hover to power up";position:absolute;right:12px;bottom:6px;font:500 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--mut);opacity:.75}
+@media(hover:none){.cir::after{content:"tap to power up"}}
+.cir svg{display:block;width:100%;height:auto}
+.cs .w{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s,filter .35s}
+.cs .c{fill:none;stroke:var(--cu);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:filter .35s}
+.cs line.c{stroke:var(--cu)}.cs .thick{stroke-width:5}
+.cs .n{fill:currentColor;transform-box:fill-box;transform-origin:center;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.cs .t{fill:var(--board2);stroke:currentColor;stroke-width:1.8}
+.cs .tx{fill:currentColor}.cs .hl{fill:var(--ph)}.cs .hla{stroke:var(--ph)}.cs .hlf{fill:var(--ph)}.cs .nf{fill:var(--cu)}.cs .hl2{fill:var(--cu)}
+.cs .bx{fill:var(--board);stroke:var(--line)}.cs .bx2{fill:var(--board);stroke:var(--cu)}
+.cs .ax{stroke:var(--mut);stroke-width:1.4}.cs .grid{stroke:var(--line);stroke-width:1}.cs .mut{fill:var(--mut)}
+.cs .p1{fill:none;stroke:var(--ph);stroke-width:3;stroke-linecap:round}.cs .p2{fill:none;stroke:var(--cu);stroke-width:2.6;stroke-linecap:round}
+.cs .dash{stroke:var(--mut);stroke-dasharray:4 4}.cs .pd{fill:var(--ph)}.cs .pd2{fill:var(--cu)}
+.cir .cs .dashc{stroke-dasharray:.012 .009}
+.cir.on:not(.done) .cs .dashc{animation:none}
+.cs .fl{fill:none;stroke:var(--ph);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:1.5 15;opacity:0;transition:opacity .3s;animation:flow .9s linear infinite;animation-play-state:paused;pointer-events:none}
+@keyframes flow{to{stroke-dashoffset:-16.5}}
+.cir:hover .cs .w,.cir.pwr .cs .w{stroke:var(--ph);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--ph) 75%,transparent))}
+.cir:hover .cs .c,.cir.pwr .cs .c{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cu) 80%,transparent))}
+.cir:hover .cs .fl,.cir.pwr .cs .fl{opacity:1;animation-play-state:running}
+.cir:hover .cs .n,.cir.pwr .cs .n{transform:scale(1.35)}
+@media(prefers-reduced-motion:no-preference){
+.cir:not(.on) .cs .dr{stroke-dasharray:1 1;stroke-dashoffset:1}
+.cir.on:not(.done) .cs .dr{stroke-dasharray:1 1;animation:cdraw 1.5s cubic-bezier(.45,.05,.2,1) both}
+@keyframes cdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.cir:not(.on) .cs text,.cir:not(.on) .cs .n,.cir:not(.on) .cs .t,.cir:not(.on) .cs .pd,.cir:not(.on) .cs .pd2{opacity:0}
+.cir.on:not(.done) .cs text,.cir.on:not(.done) .cs .n,.cir.on:not(.done) .cs .t,.cir.on:not(.done) .cs .pd,.cir.on:not(.done) .cs .pd2{animation:fadein .6s ease .9s both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}}
+@media(prefers-reduced-motion:reduce){.cs .fl{display:none}}
 .sheet{background:#fff;border-radius:10px;padding:8px;margin:14px auto;border:1px solid var(--line);max-width:620px}
 .sheet.wide{max-width:none}
 .sheet img{width:100%;height:auto;display:block}
@@ -129,7 +162,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)P=Object.assign(P
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const $=s=>document.querySelector(s);
 const WIDE=['s4_ch8_5','s4_ch8_6','s4_ch8_7','picker','superposition','rc','rl','maxpower','deltay','dividers','states','thevenin','mesh','bridge','conversion'];
-const img=n=>`<div class="sheet${WIDE.includes(n)?' wide':''}"><img src="img/${n}.png" alt="" loading="lazy"></div>`;
+const img=n=>`<figure class="cir${WIDE.includes(n)?' wide':''}" data-src="img/${n}.svg" role="img" aria-label="Circuit diagram" tabindex="0"></figure>`;
 const LOCK='<svg class="lock" width="13" height="15" viewBox="0 0 13 15" aria-label="locked"><rect x="1" y="6" width="11" height="8" rx="2" fill="currentColor"/><path d="M3.5 6V4.5a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const chById=id=>CH.find(c=>c.id===id);
 const exList=c=>c.secs.flatMap((s,si)=>(s.ex||[]).map((e,ei)=>({e,key:c.id+'-'+si+'-'+ei})));
@@ -275,6 +308,21 @@ function render(){const h=location.hash.slice(1)||'home';tabs(h);
   else if(c){unlocked(c)?chapter(c):lockScreen(short(c),CH[CH.indexOf(c)-1])}
   else{tabs('home');home()}
   meter();window.scrollTo(0,0)}
+
+const SVGC=new Map();
+const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);hydrate(e.target)}}),{rootMargin:'250px'}):null;
+async function hydrate(f){if(f.dataset.h)return;f.dataset.h=1;const u=f.dataset.src;
+  try{let t=SVGC.get(u);if(!t){const r=await fetch(u);t=await r.text();SVGC.set(u,t)}
+  f.innerHTML=t;const sv=f.querySelector('svg');if(!sv)return;
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  sv.querySelectorAll('.w,.c,.p1,.p2').forEach(el=>{el.setAttribute('pathLength','1');if(!el.classList.contains('dashc'))el.classList.add('dr')});
+  sv.querySelectorAll('polyline.w').forEach(p=>{const c=p.cloneNode();c.removeAttribute('pathLength');c.setAttribute('class','fl');g.appendChild(c)});sv.appendChild(g);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{f.classList.add('on');setTimeout(()=>{f.classList.add('done');f.classList.add('pwr');setTimeout(()=>f.classList.remove('pwr'),1600)},1650)}));
+  }catch(e){f.textContent='Diagram could not load.'}}
+function scan(){document.querySelectorAll('.cir:not([data-w])').forEach(f=>{f.dataset.w=1;io?io.observe(f):hydrate(f)})}
+new MutationObserver(scan).observe(document.getElementById('view'),{childList:true,subtree:true});
+document.addEventListener('click',e=>{const f=e.target.closest('.cir');if(f&&!e.target.closest('a,button,input,label'))f.classList.toggle('pwr')});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('cir')){e.preventDefault();e.target.classList.toggle('pwr')}});
 window.addEventListener('hashchange',render);render();
 }
 </script></body></html>
