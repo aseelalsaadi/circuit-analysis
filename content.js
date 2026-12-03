@@ -35,10 +35,13 @@ window.CH = [
 <li><b>KVL (loops):</b> rises = drops around any closed loop. Mesh analysis writes this down.</li>
 <li><b>Series and parallel:</b> series resistors add. Two in parallel: product over sum, R1R2/(R1 + R2).</li>
 <li><b>Dividers:</b> the two shortcuts you use in nearly every problem (next section).</li>
-</ol>` },
+</ol>
+<div class="eq"><div class="eqr">R<sub>T</sub> = R<sub>1</sub> + R<sub>2</sub> + …   (series)</div><div class="eqr">R<sub>T</sub> = <span class="fr"><span>R<sub>1</sub>R<sub>2</sub></span><span>R<sub>1</sub> + R<sub>2</sub></span></span>   (two in parallel)</div></div>` },
     { id: 'div', t: 'Voltage and current dividers', html: `
 <p><b>Voltage divider (series):</b> V<sub>x</sub> = E · R<sub>x</sub> / R<sub>total</sub>. The bigger resistor takes the bigger share of the voltage.</p>
-<p><b>Current divider (two in parallel):</b> I<sub>1</sub> = I · R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>). The <em>other</em> resistor goes on top, because current prefers the easier (smaller) path.</p>`,
+<div class="eq"><div class="eqr">V<sub>out</sub> = V<sub>in</sub> <span class="bp"><span class="pa">(</span><span class="fr"><span>R<sub>2</sub></span><span>R<sub>1</sub> + R<sub>2</sub></span></span><span class="pa">)</span></span></div><div class="eqc">voltage across R<sub>2</sub></div></div>
+<p><b>Current divider (two in parallel):</b> I<sub>1</sub> = I · R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>). The <em>other</em> resistor goes on top, because current prefers the easier (smaller) path.</p>
+<div class="eq"><div class="eqr">I<sub>1</sub> = I <span class="bp"><span class="pa">(</span><span class="fr"><span>R<sub>2</sub></span><span>R<sub>1</sub> + R<sub>2</sub></span></span><span class="pa">)</span></span></div><div class="eqc">the OTHER resistor goes on top</div></div>`,
       img: 'dividers', ex: [
       { q: 'A 12 mA source feeds 3 kΩ ∥ 6 kΩ. What is the current in the 3 kΩ resistor?', img: 'f1', o: ['4 mA', '8 mA', '6 mA', '12 mA'], a: 1,
         why: 'I = 12 × 6/(3 + 6) = 8 mA. The smaller resistor carries the larger share.', miss: { 0: 'You put the 3 kΩ itself on top. In a current divider the OTHER resistor goes on top.', 2: 'Current only splits equally when the resistors are equal.', 3: 'That is the total current; it divides between the two branches.' } },
@@ -73,6 +76,7 @@ window.CH = [
 <p><b>Why a balanced bridge has no middle current.</b> Each side is a voltage divider. When both sides divide in the same ratio, the two middle nodes sit at the same voltage, so no current flows through R5.</p>` },
     { id: 'conv', t: 'Source conversion and combining sources', html: `
 <p>A voltage source E with series R is equivalent, at its two terminals, to a current source I = E/R with the <b>same R in parallel</b>. The arrow points out of the + terminal.</p>
+<div class="eq"><div class="eqr">I = <span class="fr"><span>E</span><span>R</span></span>    R stays the same, moves to parallel</div></div>
 <p><b>Combining:</b> current sources in parallel add (subtract those pointing the other way), and their parallel resistors combine. Current sources of different values can’t be in series (that breaks KCL). Voltage sources of different values can’t be in parallel (that breaks KVL).</p>`,
       img: 'conversion', ex: [
       { q: 'Convert this source into an equivalent current source.', img: 'c8q3', o: ['3 A with 4 Ω in parallel', '3 A with 4 Ω in series', '48 A with 4 Ω in parallel', '3 A with 0.25 Ω in parallel'], a: 0,
@@ -83,13 +87,15 @@ window.CH = [
     { id: 'dy', t: 'Δ–Y (π–T) conversion', html: `
 <p>Use it when a triangle of resistors blocks series/parallel reduction.</p>
 <p><b>Δ → Y:</b> R<sub>a</sub> = (product of the two Δ sides touching corner a) / (sum of all three sides).<br><b>Y → Δ:</b> R<sub>ab</sub> = (R<sub>a</sub>R<sub>b</sub> + R<sub>b</sub>R<sub>c</sub> + R<sub>c</sub>R<sub>a</sub>) / (the Y arm opposite side ab).<br><b>All equal:</b> R<sub>Y</sub> = R<sub>Δ</sub>/3 and R<sub>Δ</sub> = 3R<sub>Y</sub>.</p>
+<div class="eq"><div class="eqr">R<sub>a</sub> = <span class="fr"><span>R<sub>ab</sub> R<sub>ca</sub></span><span>R<sub>ab</sub> + R<sub>bc</sub> + R<sub>ca</sub></span></span></div><div class="eqr">R<sub>ab</sub> = <span class="fr"><span>R<sub>a</sub>R<sub>b</sub> + R<sub>b</sub>R<sub>c</sub> + R<sub>c</sub>R<sub>a</sub></span><span>R<sub>c</sub></span></span></div><div class="eqr">R<sub>Y</sub> = <span class="fr"><span>R<sub>Δ</sub></span><span>3</span></span></div></div>
 <p>Label the three corners, convert on the same corners, redraw, then reduce series/parallel.</p>`,
       img: 'deltay', ex: [
       { q: 'Convert this Δ to a Y. What is each Y arm?', img: 'c8q1', o: ['90 Ω', '30 Ω', '10 Ω', '15 Ω'], a: 2,
         why: '(30 × 30)/(30 + 30 + 30) = 10 Ω, which is R<sub>Δ</sub>/3.', miss: { 0: '90 Ω is the opposite conversion (Y → Δ multiplies by 3).', 1: 'The values change when you convert.', 3: 'You divided by 2 instead of 3.' } }
     ] },
     { id: 'bridge', t: 'Bridges', html: `
-<p>A bridge is <b>balanced</b> when R1/R3 = R2/R4. Then the middle resistor R5 carries zero current: delete it and use series/parallel. Always check the ratio first, because it turns a long problem into a 30-second one. If it isn’t balanced, use Δ–Y, mesh or nodal.</p>`,
+<p>A bridge is <b>balanced</b> when R1/R3 = R2/R4. Then the middle resistor R5 carries zero current: delete it and use series/parallel. Always check the ratio first, because it turns a long problem into a 30-second one. If it isn’t balanced, use Δ–Y, mesh or nodal.</p>
+<div class="eq"><div class="eqr"><span class="fr"><span>R<sub>1</sub></span><span>R<sub>3</sub></span></span> = <span class="fr"><span>R<sub>2</sub></span><span>R<sub>4</sub></span></span>  ⟹  I<sub>5</sub> = 0</div></div>`,
       img: 'bridge', ex: [
       { q: 'Find the R4 that balances this bridge.', img: 'c8q2', o: ['3 Ω', '12 Ω', '6 Ω', '16 Ω'], a: 1,
         why: 'R1/R3 = R2/R4 → 4/8 = 6/R4 → R4 = 12 Ω.', miss: { 0: 'You inverted the ratio (R1/R3 = R4/R2).', 2: 'Equal to R2 only works if R1 = R3.', 3: 'Check the cross-multiplication: 4·R4 = 8·6.' } }
@@ -105,6 +111,7 @@ window.CH = [
     { id: 'nodal', t: 'Nodal analysis and supernode', html: `
 <ol><li>Pick ground (usually the bottom wire) and name the other nodes V1, V2, …</li>
 <li>At each node: sum of (V<sub>node</sub> − V<sub>other</sub>)/R = current from sources entering.</li>
+<div class="eq"><div class="eqr">Σ <span class="fr"><span>V<sub>node</sub> − V<sub>other</sub></span><span>R</span></span> = I<sub>in</sub></div></div>
 <li>Format version: V1(1/R<sub>a</sub> + 1/R<sub>b</sub> + …) − V2(1/R<sub>shared</sub>) = I<sub>in</sub>.</li>
 <li>A voltage source with series R? Convert it to a current source first.</li></ol>
 <p><b>Supernode</b> (a voltage source between two non-ground nodes): bubble both nodes and the source, write ONE KCL for everything leaving the bubble, and add V<sub>a</sub> − V<sub>b</sub> = E.</p>
@@ -132,6 +139,7 @@ window.CH = [
     { id: 'idea', t: 'The idea behind it', html: `
 <p><b>Linearity is the key.</b> In a circuit of resistors and sources, every current and voltage is a linear combination of the sources. Doubling a source doubles its effect, and two sources’ effects add. That is superposition. Power is I²R, which is not linear, so powers don’t add.</p>
 <p><b>Why Thévenin works.</b> Seen from two terminals, any linear network gives a straight line V = E<sub>Th</sub> − I·R<sub>Th</sub>. With no current drawn, V = E<sub>Th</sub>; the slope is R<sub>Th</sub>, the resistance looking in with the sources off. One battery plus one resistor makes the same line. Norton is the same line described by its short-circuit current, I<sub>N</sub> = E<sub>Th</sub>/R<sub>Th</sub>.</p>
+<div class="eq"><div class="eqr">V = E<sub>Th</sub> − I·R<sub>Th</sub></div><div class="eqr">I<sub>N</sub> = <span class="fr"><span>E<sub>Th</sub></span><span>R<sub>Th</sub></span></span></div></div>
 <p><b>Why max power is at R<sub>L</sub> = R<sub>Th</sub>.</b> A tiny R<sub>L</sub> gives lots of current but no voltage; a huge one gives voltage but no current. Power = V·I peaks in between, exactly at R<sub>L</sub> = R<sub>Th</sub>, where half the power is lost in R<sub>Th</sub>.</p>` },
     { id: 'sup', t: 'Superposition', html: `
 <ol><li>Keep ONE source on; turn the others off (V → short, I → open).</li>
@@ -146,7 +154,8 @@ window.CH = [
 <ol><li><b>Remove</b> the load and <b>label</b> terminals a and b.</li>
 <li><b>R<sub>Th</sub>:</b> sources off; find the resistance looking in from a–b.</li>
 <li><b>E<sub>Th</sub>:</b> sources on, load still removed; E<sub>Th</sub> = open-circuit V<sub>ab</sub>. A resistor leading to an open terminal carries no current, so it has no drop.</li>
-<li>Put the load back: I<sub>L</sub> = E<sub>Th</sub>/(R<sub>Th</sub> + R<sub>L</sub>).</li></ol>`,
+<li>Put the load back: I<sub>L</sub> = E<sub>Th</sub>/(R<sub>Th</sub> + R<sub>L</sub>).</li></ol>
+<div class="eq"><div class="eqr">I<sub>L</sub> = <span class="fr"><span>E<sub>Th</sub></span><span>R<sub>Th</sub> + R<sub>L</sub></span></span></div></div>`,
       img: 'thevenin', ex: [
       { q: 'Find the Thévenin equivalent across a–b.', img: 'c9q1', o: ['E<sub>Th</sub> = 16 V, R<sub>Th</sub> = 4 Ω', 'E<sub>Th</sub> = 24 V, R<sub>Th</sub> = 18 Ω', 'E<sub>Th</sub> = 8 V, R<sub>Th</sub> = 4 Ω', 'E<sub>Th</sub> = 16 V, R<sub>Th</sub> = 18 Ω'], a: 0,
         why: 'R<sub>Th</sub> = 6 ∥ 12 = 4 Ω (the source shorted puts them in parallel). E<sub>Th</sub> = 24 × 12/18 = 16 V.', miss: { 1: 'E<sub>Th</sub> is a divider output, not the source voltage, and R<sub>Th</sub> isn’t a series sum.', 2: '8 V is across the 6 Ω, not across a–b.', 3: 'With the source shorted, 6 Ω and 12 Ω are in parallel, not series.' } },
@@ -155,6 +164,7 @@ window.CH = [
     ] },
     { id: 'mpt', t: 'Maximum power transfer', html: `
 <p>The load gets maximum power when R<sub>L</sub> = R<sub>Th</sub> (or R<sub>N</sub>). Then P<sub>max</sub> = E<sub>Th</sub>²/(4R<sub>Th</sub>) = I<sub>N</sub>²R<sub>N</sub>/4, and the efficiency is only 50%.</p>
+<div class="eq"><div class="eqr">R<sub>L</sub> = R<sub>Th</sub></div><div class="eqr">P<sub>max</sub> = <span class="fr"><span>E<sub>Th</sub>²</span><span>4R<sub>Th</sub></span></span> = <span class="fr"><span>I<sub>N</sub>²R<sub>N</sub></span><span>4</span></span></div></div>
 <p class="trap">Trap: this applies only when the load itself varies. With a fixed load, a variable resistor in series should be 0 Ω and one in shunt should be ∞ (open).</p>
 <p><b>Lab measurements:</b> E<sub>Th</sub> = voltmeter across open a–b. R<sub>Th</sub> = ohmmeter with the sources off, or E<sub>Th</sub>/I<sub>sc</sub>, or a pot adjusted until the voltage is E<sub>Th</sub>/2.</p>`,
       img: 'maxpower', ex: [
@@ -182,16 +192,19 @@ window.CH = [
   secs: [
     { id: 'idea', t: 'The idea behind it', html: `
 <p><b>What a capacitor does.</b> Two plates separated by an insulator store charge: V = Q/C. The field between the plates is E = V/d. For parallel plates, C = εA/d with ε = ε<sub>r</sub> × 8.85 × 10⁻¹² F/m.</p>
+<div class="eq"><div class="eqr">C = <span class="fr"><span>Q</span><span>V</span></span></div><div class="eqr">C = <span class="fr"><span>ε A</span><span>d</span></span></div></div>
 <p><b>Why v<sub>C</sub> can’t jump.</b> Changing the voltage means moving charge, and moving charge takes current: i<sub>C</sub> = C·dv/dt. An instant jump would need infinite current. So v<sub>C</sub> just before switching = v<sub>C</sub> just after.</p>
+<div class="eq"><div class="eqr">i<sub>C</sub> = C <span class="fr"><span>dv</span><span>dt</span></span></div></div>
 <p><b>Why the curve is exponential.</b> The charging current is driven by the remaining gap, (E − v<sub>C</sub>)/R. As the gap shrinks, the current shrinks, so the cap fills more slowly. “Rate proportional to what’s left” is an exponential, with τ = RC.</p>
 <p><b>Why C is an open in DC steady state.</b> When v<sub>C</sub> stops changing, dv/dt = 0, so i<sub>C</sub> = 0.</p>` },
     { id: 'method', t: 'The universal transient method', html: `
-<p class="formula">x(t) = x<sub>final</sub> + (x<sub>initial</sub> − x<sub>final</sub>) · e<sup>−t/τ</sup></p>
+<div class="eq"><div class="eqr">x(t) = x<sub>final</sub> + <span class="bp"><span class="pa">(</span>x<sub>initial</sub> − x<sub>final</sub><span class="pa">)</span></span> e<sup>−t/τ</sup></div><div class="eqc">the universal transient formula</div></div>
 <ol><li><b>Initial:</b> circuit before switching, settled: C = open. Find v<sub>C</sub>(0); it carries over.</li>
 <li><b>Final:</b> circuit after switching, settled: C = open. Find v<sub>C</sub>(∞).</li>
 <li><b>τ:</b> after switching, sources off, R<sub>Th</sub> seen by C: τ = R<sub>Th</sub>C.</li>
 <li><b>Plug in.</b> Then i<sub>C</sub> = C·dv<sub>C</sub>/dt.</li></ol>
-<p>After 1τ the change is 63.2% done, after 3τ 95%, after 5τ 99.3% (“fully” charged). Time to a value: t = τ · ln[(x<sub>i</sub> − x<sub>f</sub>)/(x − x<sub>f</sub>)].</p>`,
+<p>After 1τ the change is 63.2% done, after 3τ 95%, after 5τ 99.3% (“fully” charged). Time to a value: t = τ · ln[(x<sub>i</sub> − x<sub>f</sub>)/(x − x<sub>f</sub>)].</p>
+<div class="eq"><div class="eqr">τ = R<sub>Th</sub> C</div><div class="eqr">t = τ · ln <span class="bp"><span class="pa">(</span><span class="fr"><span>x<sub>i</sub> − x<sub>f</sub></span><span>x − x<sub>f</sub></span></span><span class="pa">)</span></span></div></div>`,
       img: 'states', img2: 'rc', ex: [
       { q: 'v<sub>C</sub> starts at 12 V, the final value is 4 V, and τ = 2 s. Which is v<sub>C</sub>(t)?', o: ['4 + 8e<sup>−t/2</sup> V', '12e<sup>−t/2</sup> V', '12 − 8e<sup>−t/2</sup> V', '4 + 12e<sup>−t/2</sup> V'], a: 0,
         why: '4 + (12 − 4)e<sup>−t/2</sup>. Check: 12 V at t = 0 and 4 V at t → ∞.', miss: { 1: 'That decays to 0 V, but the final value is 4 V.', 2: 'At t → ∞ this gives 12 V; you swapped initial and final.', 3: 'At t = 0 this gives 16 V; the coefficient is (initial − final).' } },
@@ -200,6 +213,7 @@ window.CH = [
     ] },
     { id: 'combine', t: 'Series and parallel capacitors', html: `
 <p><b>Parallel:</b> C<sub>T</sub> = C1 + C2, and they share the same V.<br><b>Series:</b> 1/C<sub>T</sub> = 1/C1 + 1/C2 (like parallel resistors), and they all carry the <b>same charge Q</b>. Q = C<sub>T</sub>E, then each V = Q/C, so the smaller capacitor gets the bigger voltage.</p>
+<div class="eq"><div class="eqr"><span class="fr"><span>1</span><span>C<sub>T</sub></span></span> = <span class="fr"><span>1</span><span>C<sub>1</sub></span></span> + <span class="fr"><span>1</span><span>C<sub>2</sub></span></span>   (series)</div><div class="eqr">V = <span class="fr"><span>Q</span><span>C</span></span>     W = <span class="fr"><span>1</span><span>2</span></span> C V²</div></div>
 <p><b>Energy:</b> W = ½CV². <b>Labels:</b> a 3-digit code is in pF: two digits then that many zeros. 104 = 0.1 µF.</p>`,
       ex: [
       { q: 'Find the voltage across the 2 µF capacitor.', img: 'c10l3', o: ['18 V', '6 V', '12 V', '24 V'], a: 0,
@@ -232,19 +246,23 @@ window.CH = [
   secs: [
     { id: 'idea', t: 'The idea behind it', html: `
 <p><b>What an inductor does.</b> A coil stores energy in a magnetic field. Flux Φ is in webers; flux density B = Φ/A in teslas. For a coil, L = N²μA/l with μ = μ<sub>r</sub> × 4π × 10⁻⁷, so L grows with the square of the turns.</p>
+<div class="eq"><div class="eqr">L = <span class="fr"><span>N² μ A</span><span>l</span></span></div></div>
 <p><b>Why i<sub>L</sub> can’t jump.</b> Changing the current changes the field, which induces a voltage that fights the change (Faraday/Lenz): v<sub>L</sub> = L·di/dt. An instant change would need infinite voltage.</p>
+<div class="eq"><div class="eqr">v<sub>L</sub> = L <span class="fr"><span>di</span><span>dt</span></span></div></div>
 <p><b>Why L is a wire in DC steady state.</b> When i<sub>L</sub> stops changing, di/dt = 0, so v<sub>L</sub> = 0.</p>
 <p>It is the mirror image of the capacitor: swap v ↔ i and C ↔ L, and τ = L/R (divide!).</p>` },
     { id: 'rl', t: 'RL transients', html: `
 <p>Same 4 steps as Chapter 10, with x = i<sub>L</sub> and L = short when settled. τ = L/R<sub>Th</sub>.</p>
-<p>Storage phase: i<sub>L</sub> = (E/R)(1 − e<sup>−t/τ</sup>), v<sub>L</sub> = E·e<sup>−t/τ</sup>. With an initial current, use the universal formula and find v<sub>L</sub>(0⁺) by KVL.</p>`,
+<p>Storage phase: i<sub>L</sub> = (E/R)(1 − e<sup>−t/τ</sup>), v<sub>L</sub> = E·e<sup>−t/τ</sup>. With an initial current, use the universal formula and find v<sub>L</sub>(0⁺) by KVL.</p>
+<div class="eq"><div class="eqr">τ = <span class="fr"><span>L</span><span>R<sub>Th</sub></span></span></div><div class="eqr">i<sub>L</sub> = <span class="fr"><span>E</span><span>R</span></span> <span class="bp"><span class="pa">(</span>1 − e<sup>−t/τ</sup><span class="pa">)</span></span></div></div>`,
       img: 'rl', ex: [
       { q: 'Find τ for this circuit.', img: 'c10q2', o: ['20 µs', '180 s', '20 ms', '50 µs'], a: 0,
         why: 'τ = L/R = 0.06/3000 = 20 µs.', miss: { 1: 'You multiplied L × R (the RC habit). For RL you divide.', 2: 'Check the units: mH/kΩ gives µs.', 3: 'You inverted it (R/L).' } }
     ] },
     { id: 'spike', t: 'Two-phase problems and the voltage spike', html: `
 <p>Do phase 1 normally. Evaluate i<sub>L</sub> at the moment of the second switch; that is the initial value for phase 2, with a <b>new τ</b> (the resistance usually changes) and a new time origin.</p>
-<p>When a switch opens, the inductor forces its current through whatever path is left: v<sub>L</sub>(0⁺) = −i<sub>L</sub> × R<sub>new</sub>. It can be much bigger than the source voltage.</p>`,
+<p>When a switch opens, the inductor forces its current through whatever path is left: v<sub>L</sub>(0⁺) = −i<sub>L</sub> × R<sub>new</sub>. It can be much bigger than the source voltage.</p>
+<div class="eq"><div class="eqr">v<sub>L</sub>(0⁺) = −i<sub>L</sub> × R<sub>new</sub></div></div>`,
       ex: [
       { q: 'Find v<sub>L</sub> at t = 0⁺ after the switch opens.', img: 'c10q3', o: ['−50 V', '0 V', '−5 V', 'It depends on E'], a: 0,
         why: 'i<sub>L</sub> can’t jump, so 5 mA flows through 10 kΩ: |v<sub>L</sub>| = 50 V, negative because the current is decaying.', miss: { 1: 'The current doesn’t stop instantly; the inductor keeps it flowing.', 2: 'Check the units: 5 mA × 10 kΩ = 50 V.', 3: 'After the switch opens, only i<sub>L</sub> and the new path matter.' } }
@@ -252,6 +270,7 @@ window.CH = [
     { id: 'more', t: 'Slopes, combinations, energy and steady state', html: `
 <p><b>v<sub>L</sub> from a current graph:</b> v<sub>L</sub> = L × Δi/Δt on each straight segment; a flat segment gives 0.</p>
 <p><b>Combining:</b> series L<sub>T</sub> = L1 + L2 (like resistors); parallel 1/L<sub>T</sub> = 1/L1 + 1/L2. <b>Energy:</b> W = ½LI².</p>
+<div class="eq"><div class="eqr">v<sub>L</sub> = L <span class="fr"><span>Δi</span><span>Δt</span></span></div><div class="eqr"><span class="fr"><span>1</span><span>L<sub>T</sub></span></span> = <span class="fr"><span>1</span><span>L<sub>1</sub></span></span> + <span class="fr"><span>1</span><span>L<sub>2</sub></span></span>     W = <span class="fr"><span>1</span><span>2</span></span> L I²</div></div>
 <p><b>DC steady state with L and C:</b> every L becomes a wire and every C becomes an open, then solve the resistive circuit.</p>`,
       img: 'c10l6', ex: [
       { q: 'For the graph above with L = 5 H, what is v<sub>L</sub> during the ramp?', o: ['10 V', '20 mV', '2.5 V', '0 V'], a: 0,

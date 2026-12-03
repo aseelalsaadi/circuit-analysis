@@ -53,12 +53,12 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,14px) 6
 .pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:auto}.pbar i{display:block;height:100%;background:var(--ph);width:0;transition:width .5s}
 .pct{font:500 13px "IBM Plex Mono",ui-monospace,monospace;color:var(--mut)}
 .card{background:var(--board);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
-.cir{position:relative;margin:14px auto;max-width:640px;border-radius:12px;border:1px solid var(--line);color:var(--ink);padding:16px 16px 22px;cursor:pointer;
+.cir{position:relative;margin:14px auto;max-width:640px;border-radius:12px;border:1px solid var(--line);color:var(--ink);padding:16px 16px 22px;cursor:zoom-in;
 background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mut) 28%,transparent) 1px,transparent 1.4px) 0 0/18px 18px,var(--board2);transition:border-color .3s,box-shadow .3s;min-height:120px}
 .cir.wide{max-width:none}
 .cir:hover,.cir.pwr{border-color:color-mix(in srgb,var(--ph) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--ph) 25%,transparent),0 8px 30px -12px color-mix(in srgb,var(--ph) 45%,transparent)}
-.cir::after{content:"hover to power up";position:absolute;right:12px;bottom:6px;font:500 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--mut);opacity:.75}
-@media(hover:none){.cir::after{content:"tap to power up"}}
+.cir::after{content:"click to enlarge";position:absolute;right:12px;bottom:6px;font:500 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--mut);opacity:.75}
+@media(hover:none){.cir::after{content:"tap to enlarge"}}
 .cir svg{display:block;width:100%;height:auto}
 .cs .w{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s,filter .35s}
 .cs .c{fill:none;stroke:var(--cu);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:filter .35s}
@@ -72,8 +72,12 @@ background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mut) 28%,tr
 .cs .dash{stroke:var(--mut);stroke-dasharray:4 4}.cs .pd{fill:var(--ph)}.cs .pd2{fill:var(--cu)}
 .cir .cs .dashc{stroke-dasharray:.012 .009}
 .cir.on:not(.done) .cs .dashc{animation:none}
-.cs .fl{fill:none;stroke:var(--ph);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:1.5 15;opacity:0;transition:opacity .3s;animation:flow .9s linear infinite;animation-play-state:paused;pointer-events:none}
-@keyframes flow{to{stroke-dashoffset:-16.5}}
+/* current flow: only along the current arrows drawn in the question, in their direction */
+.cs .fl{fill:none;stroke:var(--ph);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 10;opacity:0;transition:opacity .3s;animation:flow .7s linear infinite;animation-play-state:paused;pointer-events:none;filter:drop-shadow(0 0 3px var(--ph))}
+@keyframes flow{to{stroke-dashoffset:-12}}
+/* wires without a given direction just glow, with no implied direction */
+@keyframes hum{0%,100%{opacity:1}50%{opacity:.55}}
+.cir.pwr .cs .w{animation:hum 1.6s ease-in-out infinite}
 .cir:hover .cs .w,.cir.pwr .cs .w{stroke:var(--ph);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--ph) 75%,transparent))}
 .cir:hover .cs .c,.cir.pwr .cs .c{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cu) 80%,transparent))}
 .cir:hover .cs .fl,.cir.pwr .cs .fl{opacity:1;animation-play-state:running}
@@ -85,7 +89,33 @@ background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mut) 28%,tr
 .cir:not(.on) .cs text,.cir:not(.on) .cs .n,.cir:not(.on) .cs .t,.cir:not(.on) .cs .pd,.cir:not(.on) .cs .pd2{opacity:0}
 .cir.on:not(.done) .cs text,.cir.on:not(.done) .cs .n,.cir.on:not(.done) .cs .t,.cir.on:not(.done) .cs .pd,.cir.on:not(.done) .cs .pd2{animation:fadein .6s ease .9s both}
 @keyframes fadein{from{opacity:0}to{opacity:1}}}
-@media(prefers-reduced-motion:reduce){.cs .fl{display:none}}
+@media(prefers-reduced-motion:reduce){.cs .fl{animation:none;stroke-dasharray:none;opacity:0!important}.cir.pwr .cs .w{animation:none}}
+/* enlarged circuit view */
+.zoom{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:3vh 3vw;background:color-mix(in srgb,var(--bg) 0%,transparent);backdrop-filter:blur(0);transition:background .35s ease,backdrop-filter .35s ease;cursor:zoom-out}
+.zoom.open{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px)}
+.zoom .zbox{margin:0;max-width:min(1200px,94vw);width:94vw;max-height:92vh;overflow:auto;cursor:zoom-out;transform-origin:center center;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s;will-change:transform;box-shadow:0 30px 80px -20px rgba(0,0,0,.55)}
+.zoom .zbox::after{content:"click anywhere or press Esc to close"}
+.zoom .zbox svg{max-height:calc(92vh - 60px);width:100%}
+.zoom .zx{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--board);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;opacity:0;transition:opacity .3s .15s}
+.zoom.open .zx{opacity:1}
+body.zoomed{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.zoom .zbox{transition:none}}
+@media(hover:none){.zoom .zbox::after{content:"swipe to pan · tap ✕ to close"}}
+@media(max-width:760px){.zoom{padding:2vh 2vw}.zoom .zbox{width:96vw!important;max-height:84vh;-webkit-overflow-scrolling:touch}.zoom .zbox svg{width:max(100%,820px);max-height:none}.zoom .zbox::after{position:sticky;left:0;display:block;text-align:right}.zoom .zx{position:sticky;float:right;top:0;right:0;margin-bottom:-38px;z-index:2}}
+/* display equations */
+.eq{font:400 21px/1.3 "IBM Plex Sans",system-ui,sans-serif;background:var(--board2);border:1px dashed var(--cu);border-radius:10px;padding:14px 18px;margin:14px 0;display:flex;flex-direction:column;align-items:center;gap:16px;overflow-x:auto}
+.eqr{display:block;text-align:center;white-space:pre;line-height:1.2}
+.eq .fr,.eq .bp,.eq .pa{vertical-align:middle}
+.eq sub{font-size:.62em}.eq sup{font-size:.62em}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em}
+.fr>span{padding:0 .25em;line-height:1.25}
+.fr>span:first-child{border-bottom:1.6px solid currentColor;padding-bottom:3px}
+.fr>span:last-child{padding-top:3px}
+.bp{display:inline-block;white-space:pre}
+.bp .pa{display:inline-block;font-size:2.3em;font-weight:200;line-height:1;color:var(--mut);position:relative;top:-.04em}
+.eqc{font:500 12px "IBM Plex Mono",ui-monospace,monospace;color:var(--cu);letter-spacing:.04em;text-transform:uppercase}
+@media(max-width:560px){.eq{font-size:17px;padding:12px}}
+.again{margin-top:10px}
 .sheet{background:#fff;border-radius:10px;padding:8px;margin:14px auto;border:1px solid var(--line);max-width:620px}
 .sheet.wide{max-width:none}
 .sheet img{width:100%;height:auto;display:block}
@@ -153,7 +183,7 @@ label.opt{display:flex;align-items:center}
 </div></header>
 <main id="view"><p>Loading the lab…</p></main>
 <script src="content.js"></script>
-<script src="sheet.js"></script>
+<script src="sheet.js"></script><script src="gen.js"></script>
 <script>
 {
 const KEY='circuitlab-v1';
@@ -162,7 +192,14 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)P=Object.assign(P
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const $=s=>document.querySelector(s);
 const WIDE=['s4_ch8_5','s4_ch8_6','s4_ch8_7','picker','superposition','rc','rl','maxpower','deltay','dividers','states','thevenin','mesh','bridge','conversion'];
-const img=n=>`<figure class="cir${WIDE.includes(n)?' wide':''}" data-src="img/${n}.svg" role="img" aria-label="Circuit diagram" tabindex="0"></figure>`;
+const img=(n,subs)=>`<figure class="cir${WIDE.includes(n)?' wide':''}" data-src="img/${n}.svg"${subs&&subs.length?` data-subs="${encodeURIComponent(JSON.stringify(subs))}"`:''} role="img" aria-label="Circuit diagram, click to enlarge" tabindex="0"></figure>`;
+/* New-number variants for the site's own questions (sheet problems never change). */
+const VAR={};const GK=(c,kind,a,b)=>kind==='ex'?`${c.id}.ex.${a}.${b}`:`${c.id}.quiz.${a}`;
+const gen=(k,base)=>{if(!(window.GEN&&GEN[k]))return base;const v=GEN[k]();for(const x in v)if(v[x]===undefined)delete v[x];return Object.assign({},base,v)};
+const exQ=(c,si,ei)=>VAR[GK(c,'ex',si,ei)]||c.secs[si].ex[ei];
+const quizQs=c=>VAR['cq.'+c.id]||c.quiz;
+const ftQs=c=>c.id==='found'?(VAR['ft.found']||c.quiz):SHEET[c.id];
+const examQs=()=>VAR.exam||EXAM;
 const LOCK='<svg class="lock" width="13" height="15" viewBox="0 0 13 15" aria-label="locked"><rect x="1" y="6" width="11" height="8" rx="2" fill="currentColor"/><path d="M3.5 6V4.5a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const chById=id=>CH.find(c=>c.id===id);
 const exList=c=>c.secs.flatMap((s,si)=>(s.ex||[]).map((e,ei)=>({e,key:c.id+'-'+si+'-'+ei})));
@@ -227,33 +264,44 @@ function chapter(c){
 <div class="chhead"><div class="ic">U${c.code}</div><div><h1>${c.title}</h1><ul class="learn">${c.learn.map(l=>`<li>${l}</li>`).join('')}${passed(c)?'<li class="done">Final test passed ✓</li>':''}</ul></div></div>
 <div class="layout"><aside class="toc" aria-label="In this chapter">${c.secs.map((s,i)=>`<button data-go="s${i}">${i+1}. ${s.t}</button>`).join('')}<button data-go="vids">Videos</button>${isF?'':'<button data-go="quiz">Chapter quiz</button>'}<button data-go="final">Final test</button></aside>
 <div>${c.secs.map((s,si)=>`<section class="sec card" id="s${si}"><h2><small>${c.code}.${si+1}</small>${s.t}</h2>${s.html}${s.img?img(s.img):''}${s.img2?img(s.img2):''}
-${(s.ex||[]).map((e,ei)=>{const k=c.id+'-'+si+'-'+ei;return `<div class="try" data-k="${k}" data-si="${si}" data-ei="${ei}"><div class="lab">TRY IT · example ${si+1}.${ei+1}${P.ex[k]?' · <span class="done">solved</span>':''}</div><p class="q">${e.q}</p>${e.img?img(e.img):''}${optsBtn(e)}<div class="fb" aria-live="polite"></div></div>`}).join('')}</section>`).join('')}
+${(s.ex||[]).map((e,ei)=>`<div class="try" data-k="${c.id+'-'+si+'-'+ei}" data-si="${si}" data-ei="${ei}">${tryInner(c,si,ei)}</div>`).join('')}</section>`).join('')}
 <section class="sec card" id="vids"><h2><small>▶</small>Still unsure? Watch</h2><p class="note">Short outside videos on this chapter’s methods. They open on YouTube.</p><div class="vids">${c.vids.map(vidCard).join('')}</div></section>
-${isF?'':`<section class="sec card" id="quiz"><h2><small>Q</small>Chapter quiz (practice)</h2><p class="note">${c.quiz.length} new circuit questions to warm up. ${P.cq[c.id]!=null?`Best so far: <b class="mono">${P.cq[c.id]}/${c.quiz.length}</b>`:''}</p>
-<form class="qz" id="cq">${c.quiz.map((q,i)=>`<div class="qitem" data-i="${i}"><p class="q">${i+1}. ${q.q}</p>${q.img?img(q.img):''}${optsRadio(q,'cq'+i)}<div class="fb"></div></div>`).join('')}
-<div><button class="btn pri" type="submit">Check my answers</button><div class="err" id="cqerr" aria-live="polite"></div></div></form><div id="cqres"></div></section>`}
+${isF?'':`<section class="sec card" id="quiz"></section>`}
 <section class="sec gate" id="final"></section></div></div>`;
   document.querySelectorAll('aside.toc button').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go).scrollIntoView({behavior:'smooth'}));
-  document.querySelectorAll('.try').forEach(box=>{const e=c.secs[+box.dataset.si].ex[+box.dataset.ei];
-    box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;box.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','no'));
-      box.querySelectorAll('.opt')[e.a].classList.add('ok');const fb=box.querySelector('.fb');
-      if(i===e.a){P.ex[box.dataset.k]=1;save();meter();fb.innerHTML=`<b class="good">Correct.</b> ${e.why}`}
-      else{b.classList.add('no');fb.innerHTML=`<b class="bad">Not quite.</b> ${e.miss&&e.miss[i]?e.miss[i]+' ':''}${e.why}`}})});
-  if(!isF){const f=$('#cq');f.addEventListener('change',()=>{$('#cqerr').textContent=''});
-    f.onsubmit=ev=>{ev.preventDefault();const r=gradeForm(f,c.quiz,'cq');
-      if(r.missing){$('#cqerr').textContent=`Answer all ${c.quiz.length} questions first (${r.missing.length} left).`;return}
-      P.cq[c.id]=Math.max(P.cq[c.id]||0,r.sc);save();meter();
-      $('#cqres').innerHTML=`<div class="rev ${r.sc===c.quiz.length?'right':'wrong'}"><b class="big mono">${r.sc}/${c.quiz.length}</b><p>${r.sc===c.quiz.length?'Full marks. You’re ready for the final test below.':'Read the feedback under each red answer, then try the final test when you’re ready.'}</p></div>`}}
+  document.querySelectorAll('.try').forEach(box=>bindTry(box,c));
+  if(!isF)quizSec(c);
   finalTest(c);
 }
 
+function tryInner(c,si,ei){const e=exQ(c,si,ei),k=c.id+'-'+si+'-'+ei,v=VAR[GK(c,'ex',si,ei)];
+  return `<div class="lab">TRY IT · example ${si+1}.${ei+1}${v?' · new numbers':''}${P.ex[k]?' · <span class="done">solved</span>':''}</div><p class="q">${e.q}</p>${e.img?img(e.img,e.subs):''}${optsBtn(e)}<div class="fb" aria-live="polite"></div><div class="again"></div>`}
+function bindTry(box,c){const si=+box.dataset.si,ei=+box.dataset.ei,e=exQ(c,si,ei),gk=GK(c,'ex',si,ei);
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;box.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','no'));
+    box.querySelectorAll('.opt')[e.a].classList.add('ok');const fb=box.querySelector('.fb');
+    if(i===e.a){P.ex[box.dataset.k]=1;save();meter();fb.innerHTML=`<b class="good">Correct.</b> ${e.why}`}
+    else{b.classList.add('no');fb.innerHTML=`<b class="bad">Not quite.</b> ${e.miss&&e.miss[i]?e.miss[i]+' ':''}${e.why}`}
+    if(window.GEN&&GEN[gk]){const ag=box.querySelector('.again');ag.innerHTML=`<button class="btn${i===e.a?'':' pri'}" type="button">↻ Try another version (new numbers)</button>`;
+      ag.firstChild.onclick=()=>{VAR[gk]=gen(gk,c.secs[si].ex[ei]);box.innerHTML=tryInner(c,si,ei);bindTry(box,c)}}})}
+
+function quizSec(c){const qs=quizQs(c),sec=$('#quiz'),v=!!VAR['cq.'+c.id];
+  sec.innerHTML=`<h2><small>Q</small>Chapter quiz (practice)</h2><p class="note">${qs.length} circuit questions to warm up${v?', with new numbers this time':''}. ${P.cq[c.id]!=null?`Best so far: <b class="mono">${P.cq[c.id]}/${qs.length}</b>`:''}</p>
+<form class="qz" id="cq">${qs.map((q,i)=>`<div class="qitem" data-i="${i}"><p class="q">${i+1}. ${q.q}</p>${q.img?img(q.img,q.subs):''}${optsRadio(q,'cq'+i)}<div class="fb"></div></div>`).join('')}
+<div><button class="btn pri" type="submit">Check my answers</button><div class="err" id="cqerr" aria-live="polite"></div></div></form><div id="cqres"></div>`;
+  const f=$('#cq');f.addEventListener('change',()=>{$('#cqerr').textContent=''});
+  f.onsubmit=ev=>{ev.preventDefault();const r=gradeForm(f,qs,'cq');
+    if(r.missing){$('#cqerr').textContent=`Answer all ${qs.length} questions first (${r.missing.length} left).`;return}
+    P.cq[c.id]=Math.max(P.cq[c.id]||0,r.sc);save();meter();f.querySelector('button[type=submit]').disabled=true;
+    $('#cqres').innerHTML=`<div class="rev ${r.sc===qs.length?'right':'wrong'}"><b class="big mono">${r.sc}/${qs.length}</b><p>${r.sc===qs.length?'Full marks. You’re ready for the final test below.':'Read the feedback under each red answer, then try again with new numbers or move on to the final test.'}</p><div class="btns"><button class="btn${r.sc===qs.length?'':' pri'}" type="button" id="cqagain">↻ Retake with new numbers</button></div></div>`;
+    $('#cqagain').onclick=()=>{VAR['cq.'+c.id]=c.quiz.map((q,i)=>gen(GK(c,'q',i),q));quizSec(c);sec.scrollIntoView({behavior:'smooth'})}}}
+
 function finalTest(c){
-  const qs=finalQs(c),n=qs.length,k=need(n),next=CH[CH.indexOf(c)+1];
+  const qs=ftQs(c),n=qs.length,k=need(n),next=CH[CH.indexOf(c)+1];
   const box=$('#final');
   box.innerHTML=`<h2><small>✓</small>Final test: ${c.id==='found'?'Foundations check':'every '+(c.id==='ch8'||c.id==='ch9'?'Sheet 4':'Sheet 5')+' problem for this chapter'}</h2>
 <p class="rule">PASS MARK: more than 90% · at least ${k} of ${n} correct</p>
-<p class="note">${c.id==='found'?'These check the five tools.':'Each question is a problem from your sheet, shown as it appears there. Solve it on paper, then pick the matching answer.'} The answer order is shuffled on every attempt. Passing unlocks ${next?short(next):'the final exam'}.${P.ft[c.id]!=null?` Best so far: <b class="mono">${P.ft[c.id]}/${n}</b>.`:''}</p>
-<form class="qz" id="ft">${qs.map((q,i)=>`<div class="qitem" data-i="${i}"><p class="q">${i+1}. ${q.q}</p>${q.img?img(q.img):''}${optsRadio(q,'ft'+i,shuffle(q.o.map((_,j)=>j)))}<div class="fb"></div></div>`).join('')}
+<p class="note">${c.id==='found'?'These check the five tools.':'Each question is a problem from your sheet, shown as it appears there. Solve it on paper, then pick the matching answer.'} ${c.id==='found'?'Every retake uses new numbers.':'These are your sheet problems exactly as written; only the answer order is shuffled on a retake.'} Passing unlocks ${next?short(next):'the final exam'}.${P.ft[c.id]!=null?` Best so far: <b class="mono">${P.ft[c.id]}/${n}</b>.`:''}</p>
+<form class="qz" id="ft">${qs.map((q,i)=>`<div class="qitem" data-i="${i}"><p class="q">${i+1}. ${q.q}</p>${q.img?img(q.img,q.subs):''}${optsRadio(q,'ft'+i,shuffle(q.o.map((_,j)=>j)))}<div class="fb"></div></div>`).join('')}
 <div><button class="btn pri" type="submit">Submit final test</button> <span class="note" id="ftcnt">0 / ${n} answered</span><div class="err" id="fterr" aria-live="polite"></div></div></form><div id="ftres"></div>`;
   const f=$('#ft');
   f.addEventListener('change',()=>{$('#ftcnt').textContent=`${f.querySelectorAll('input:checked').length} / ${n} answered`;$('#fterr').textContent=''});
@@ -265,8 +313,8 @@ function finalTest(c){
     const wrong=qs.map((q,i)=>r.ans[i]===q.a?0:i+1).filter(Boolean);
     $('#ftres').innerHTML=`<div class="rev ${ok?'pass':'fail'}"><div class="score">${gauge(r.sc/n)}<div><div class="big mono">${r.sc} / ${n} · ${pct}%</div>
 <p>${ok?`<b class="done">Passed.</b> ${next?short(next)+' is now unlocked.':'The final exam is now unlocked.'}`:`<b style="color:var(--bad)">Not yet.</b> You need more than 90% (${k}/${n}). ${n-r.sc} wrong: ${wrong.map(w=>'#'+w).join(', ')}. Read the feedback under each red answer, revisit the matching section or video, then retake.`}</p></div></div>
-<div class="btns">${ok?`<a class="btn pri" href="#${next?next.id:'exam'}">${next?'Start '+short(next):'Go to the final exam'} →</a>`:''}<button class="btn${ok?'':' pri'}" id="retake">Retake with shuffled answers</button></div></div>`;
-    $('#retake').onclick=()=>{finalTest(c);$('#final').scrollIntoView({behavior:'smooth'})};
+<div class="btns">${ok?`<a class="btn pri" href="#${next?next.id:'exam'}">${next?'Start '+short(next):'Go to the final exam'} →</a>`:''}<button class="btn${ok?'':' pri'}" id="retake">${c.id==='found'?'↻ Retake with new numbers':'Retake (same sheet problems, answers reshuffled)'}</button></div></div>`;
+    $('#retake').onclick=()=>{if(c.id==='found')VAR['ft.found']=c.quiz.map((q,i)=>gen(GK(c,'q',i),q));finalTest(c);$('#final').scrollIntoView({behavior:'smooth'})};
     $('#ftres').scrollIntoView({behavior:'smooth',block:'center'})};
 }
 
@@ -274,10 +322,11 @@ function gauge(p){const a=Math.PI*(1-p);const x=110+90*Math.cos(a),y=115-90*Math
  return `<svg class="gauge" viewBox="0 0 220 130" role="img" aria-label="Score ${Math.round(p*100)} percent"><path d="M20 115 A90 90 0 0 1 200 115" fill="none" stroke="var(--line)" stroke-width="14"/>${p>0?`<path d="M20 115 A90 90 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${p>0.9?'var(--ph)':p>=.5?'var(--cu)':'var(--bad)'}" stroke-width="14"/>`:''}<line x1="${110+70*Math.cos(Math.PI*0.1)}" y1="${115-70*Math.sin(Math.PI*0.1)}" x2="${110+92*Math.cos(Math.PI*0.1)}" y2="${115-92*Math.sin(Math.PI*0.1)}" stroke="var(--ph)" stroke-width="2" stroke-dasharray="3 2"/>${[0,.25,.5,.75,1].map(t=>{const b=Math.PI*(1-t);return `<line x1="${110+70*Math.cos(b)}" y1="${115-70*Math.sin(b)}" x2="${110+78*Math.cos(b)}" y2="${115-78*Math.sin(b)}" stroke="var(--mut)" stroke-width="2"/>`}).join('')}<line x1="110" y1="115" x2="${(110+70*Math.cos(a)).toFixed(1)}" y2="${(115-70*Math.sin(a)).toFixed(1)}" stroke="var(--ink)" stroke-width="3"/><circle cx="110" cy="115" r="6" fill="var(--ink)"/></svg>`}
 
 function exam(){
+  const EXAM=examQs();
   $('#view').innerHTML=`
 <div class="chhead"><div class="ic">∑</div><div><h1>Final exam</h1><ul class="learn"><li>${EXAM.length} questions</li><li>All chapters</li><li>Feedback on every mistake</li>${P.exam.best!=null?`<li>Best: ${P.exam.best}/${EXAM.length}</li>`:''}</ul></div></div>
 <p class="note">Work each problem on paper first. No feedback until you submit; then you’ll get a score, a topic breakdown, and for every wrong answer: what went wrong, what to look for, and how to improve.</p>
-<form class="qz card" id="ex">${EXAM.map((q,i)=>`<div class="qitem" data-i="${i}"><p class="q"><span class="chip">Q${i+1} · ${q.topic}</span><br>${q.q}</p>${q.img?img(q.img):''}${optsRadio(q,'ex'+i,shuffle(q.o.map((_,j)=>j)))}<div class="fb"></div></div>`).join('')}
+<form class="qz card" id="ex">${EXAM.map((q,i)=>`<div class="qitem" data-i="${i}"><p class="q"><span class="chip">Q${i+1} · ${q.topic}</span><br>${q.q}</p>${q.img?img(q.img,q.subs):''}${optsRadio(q,'ex'+i,shuffle(q.o.map((_,j)=>j)))}<div class="fb"></div></div>`).join('')}
 <div><button class="btn pri" type="submit">Submit exam</button> <span class="note" id="cnt">0 / ${EXAM.length} answered</span><div class="err" id="exerr" aria-live="polite"></div></div></form>
 <div id="exres"></div>`;
   const f=$('#ex');
@@ -294,11 +343,11 @@ function exam(){
 <h2 style="font-size:22px;margin-top:18px">By topic</h2><div class="topics">${Object.entries(tp).map(([t,[a,b]])=>`<div class="trow"><span>${t}</span><div class="tb"><i style="width:${a/b*100}%;background:${a===b?'var(--ph)':a?'var(--cu)':'var(--bad)'}"></i></div><span class="mono">${a}/${b}</span></div>`).join('')}</div>
 ${weak.length?`<p style="margin-top:14px"><b>Focus next on:</b> ${weak.join(', ')}.</p>`:''}</section>
 <h2 style="font-size:24px;margin:26px 0 6px">Question review</h2>
-${EXAM.map((q,i)=>{const ok=ans[i]===q.a;const c=chById(q.sec);return `<div class="rev ${ok?'right':'wrong'}"><p class="q"><span class="chip">Q${i+1} · ${q.topic}</span> ${ok?'<b class="done">Correct</b>':'<b style="color:var(--bad)">Wrong</b>'}</p><p>${q.q}</p>${!ok&&q.img?img(q.img):''}
+${EXAM.map((q,i)=>{const ok=ans[i]===q.a;const c=chById(q.sec);return `<div class="rev ${ok?'right':'wrong'}"><p class="q"><span class="chip">Q${i+1} · ${q.topic}</span> ${ok?'<b class="done">Correct</b>':'<b style="color:var(--bad)">Wrong</b>'}</p><p>${q.q}</p>${!ok&&q.img?img(q.img,q.subs):''}
 <dl><dt>Your answer</dt><dd>${q.o[ans[i]]}</dd>${ok?'':`<dt>Correct answer</dt><dd>${q.o[q.a]}</dd><dt>What went wrong</dt><dd>${q.miss[ans[i]]||'See the solution below.'}</dd>`}<dt>Solution</dt><dd>${q.why}</dd>${ok?'':`<dt>What to look for</dt><dd>${q.look}</dd><dt>How to improve</dt><dd>${q.fix}</dd>`}</dl>
 ${ok?'':`<div class="btns"><a class="btn" href="#${q.sec}">Review: ${c.title}</a>${vidCard(q.vid)}</div>`}</div>`}).join('')}
-<div class="btns"><button class="btn pri" id="retake">Retake the exam</button><a class="btn" href="#home">Back to the board</a></div>`;
-    $('#retake').onclick=()=>{exam();window.scrollTo(0,0)};
+<div class="btns"><button class="btn pri" id="retake">↻ Retake with new numbers</button><a class="btn" href="#home">Back to the board</a></div>`;
+    $('#retake').onclick=()=>{VAR.exam=window.EXAM.map((q,i)=>gen('exam.'+i,q));exam();window.scrollTo(0,0)};
     $('#exres').scrollIntoView({behavior:'smooth'})};
 }
 
@@ -309,20 +358,44 @@ function render(){const h=location.hash.slice(1)||'home';tabs(h);
   else{tabs('home');home()}
   meter();window.scrollTo(0,0)}
 
-const SVGC=new Map();
+const SVGC=new Map();const NOFLOW=['picker','s5_ch10_3','s5_ch10_8'];
 const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);hydrate(e.target)}}),{rootMargin:'250px'}):null;
 async function hydrate(f){if(f.dataset.h)return;f.dataset.h=1;const u=f.dataset.src;
   try{let t=SVGC.get(u);if(!t){const r=await fetch(u);t=await r.text();SVGC.set(u,t)}
   f.innerHTML=t;const sv=f.querySelector('svg');if(!sv)return;
-  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  if(f.dataset.subs){try{const used=new Set(),tx=[...sv.querySelectorAll('text')];
+    JSON.parse(decodeURIComponent(f.dataset.subs)).forEach(([a,b])=>{const el=tx.find(x=>!used.has(x)&&x.textContent.trim()===a);if(el){used.add(el);el.textContent=b}})}catch(e){}}
   sv.querySelectorAll('.w,.c,.p1,.p2').forEach(el=>{el.setAttribute('pathLength','1');if(!el.classList.contains('dashc'))el.classList.add('dr')});
-  sv.querySelectorAll('polyline.w').forEach(p=>{const c=p.cloneNode();c.removeAttribute('pathLength');c.setAttribute('class','fl');g.appendChild(c)});sv.appendChild(g);
+  /* Flow is drawn only on current arrows the question itself shows (class hla), moving toward the arrowhead.
+     Circuits without a given direction get no moving current. Switch-throw arcs and the method map are not currents. */
+  const name=u.split('/').pop().replace('.svg','');
+  if(!NOFLOW.includes(name)){const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    sv.querySelectorAll('line.hla,path.hla').forEach(p=>{const c=p.cloneNode();c.removeAttribute('marker-end');c.removeAttribute('pathLength');c.setAttribute('class','fl');g.appendChild(c)});
+    if(g.childNodes.length)sv.appendChild(g)}
   requestAnimationFrame(()=>requestAnimationFrame(()=>{f.classList.add('on');setTimeout(()=>{f.classList.add('done');f.classList.add('pwr');setTimeout(()=>f.classList.remove('pwr'),1600)},1650)}));
   }catch(e){f.textContent='Diagram could not load.'}}
 function scan(){document.querySelectorAll('.cir:not([data-w])').forEach(f=>{f.dataset.w=1;io?io.observe(f):hydrate(f)})}
 new MutationObserver(scan).observe(document.getElementById('view'),{childList:true,subtree:true});
-document.addEventListener('click',e=>{const f=e.target.closest('.cir');if(f&&!e.target.closest('a,button,input,label'))f.classList.toggle('pwr')});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('cir')){e.preventDefault();e.target.classList.toggle('pwr')}});
+/* Click a circuit: it grows smoothly from where it sits into a large centred view. */
+let ZM=null;
+function openZoom(f){const sv=f.querySelector('svg');if(!sv||ZM)return;
+  const ov=document.createElement('div');ov.className='zoom';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Enlarged circuit');
+  const box=document.createElement('figure');box.className='cir zbox on done pwr'+(f.classList.contains('wide')?' wide':'');
+  const x=document.createElement('button');x.className='zx';x.type='button';x.setAttribute('aria-label','Close');x.textContent='×';box.appendChild(x);box.appendChild(sv.cloneNode(true));
+  const vb=sv.viewBox&&sv.viewBox.baseVal;if(vb&&vb.height)box.style.width=`min(94vw, 1200px, calc((86vh - 60px) * ${(vb.width/vb.height).toFixed(3)} + 34px))`;
+  ov.appendChild(box);document.body.appendChild(ov);document.body.classList.add('zoomed');
+  const from=()=>{const a=f.getBoundingClientRect(),b=box.getBoundingClientRect();return `translate(${(a.left+a.width/2)-(b.left+b.width/2)}px,${(a.top+a.height/2)-(b.top+b.height/2)}px) scale(${a.width/b.width})`};
+  box.style.transition='none';box.style.transform=from();box.getBoundingClientRect();box.style.transition='';
+  requestAnimationFrame(()=>{ov.classList.add('open');box.style.transform='none'});
+  ZM={ov,box,f,from};x.focus({preventScroll:true});
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target===x||!matchMedia('(max-width:760px)').matches)closeZoom()})}
+function closeZoom(){if(!ZM)return;const {ov,box,f,from}=ZM;ZM=null;
+  ov.classList.remove('open');box.style.transform=from();document.body.classList.remove('zoomed');
+  const done=()=>{ov.remove();f.focus({preventScroll:true})};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)done();else{box.addEventListener('transitionend',done,{once:true});setTimeout(()=>ov.isConnected&&done(),600)}}
+document.addEventListener('click',e=>{const f=e.target.closest('.cir:not(.zbox)');if(f&&!e.target.closest('a,button,input,label'))openZoom(f)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ZM){closeZoom();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('cir')&&!ZM){e.preventDefault();openZoom(e.target)}});
 window.addEventListener('hashchange',render);render();
 }
 </script></body></html>
