@@ -116,6 +116,22 @@ body.zoomed{overflow:hidden}
 .eqc{font:500 12px "IBM Plex Mono",ui-monospace,monospace;color:var(--cu);letter-spacing:.04em;text-transform:uppercase}
 @media(max-width:560px){.eq{font-size:17px;padding:12px}}
 .again{margin-top:10px}
+/* solve-it kit */
+.kintro{color:var(--mut)}
+.kit{display:grid;gap:18px;margin-top:10px}
+.kg{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--board)}
+.kg h3{margin:0;padding:10px 14px;font:600 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--cu);background:var(--board2);border-bottom:1px solid var(--line)}
+.kt{display:grid;grid-template-columns:minmax(150px,32%) 1fr}
+.ka,.kb{padding:10px 14px;border-bottom:1px dashed var(--line);line-height:1.5}
+.ka{font-weight:600}
+.kt>div:nth-last-child(-n+2){border-bottom:0}
+.ktrap{margin:0;padding:10px 14px;border-top:1px solid var(--line);background:var(--badbg);font-size:.95em}
+.ktrap b{color:var(--bad)}
+.ieq{display:inline-block;font:400 1.08em/1.2 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;vertical-align:middle;padding:2px 0}
+.ieq .fr,.ieq .bp,.ieq .pa{vertical-align:middle}
+.ieq .fr>span{line-height:1.15}.ieq .pa{font-size:1.9em}
+.ieq sub,.ieq sup{font-size:.65em}
+@media(max-width:620px){.kt{grid-template-columns:1fr}.ka{border-bottom:0;padding-bottom:2px;color:var(--cu)}.ieq{white-space:normal}}
 .sheet{background:#fff;border-radius:10px;padding:8px;margin:14px auto;border:1px solid var(--line);max-width:620px}
 .sheet.wide{max-width:none}
 .sheet img{width:100%;height:auto;display:block}

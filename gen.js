@@ -311,6 +311,423 @@ G['exam.11'] = rlTau('e14', ['R = 4 kΩ', 'L = 200 mH']);
 G['exam.12'] = spike('e15', { i: [1, 2, 3, 4, 5], r: [5, 10, 20, 50], il: 'i_L = 3 A', rl: '20 Ω', fi: am, fr: om });
 G['exam.13'] = steady('e16', ['24 V', '4 Ω', '8 Ω']);
 G['exam.14'] = capSeries('e17', 0, ['18 V', '3 µF', '6 µF']);
+/* ================= Different-idea pools =================
+   Each key gets its original generator plus several related question types.
+   Retakes rotate through them, so a retake is usually a different kind of question on the same topic. */
+const NI = null; const R_ = Math.random; // no diagram
+const X = (q, ans, alts, why, img, subs) => mk({ q, img: img || NI, subs: subs || [], ans, alts, why });
+const k = v => om(v * 1e3);
+const ex = (v, d = 2) => fx(v);
+const IDEAS = {};
+const add = (key, ...fns) => { IDEAS[key] = (IDEAS[key] || []).concat(fns); };
+
+/* ---------- Dividers / series-parallel ---------- */
+const DIV = [
+  () => { const [a, b, c] = [pick([1, 2, 3, 4]), pick([2, 4, 5, 6]), pick([1, 3, 6, 8])], E = pick([12, 18, 24, 30, 36]), S = a + b + c, v = E * b / S;
+    return X(`${E} V is applied across ${a} kΩ, ${b} kΩ and ${c} kΩ in series. What is the voltage across the ${b} kΩ resistor?`, vo(v),
+      [[vo(E * b / (a + b)), `You left out the ${c} kΩ resistor; all three share the voltage.`], [vo(E / 3), 'Voltage splits equally only when the resistors are equal.'], [vo(E * (S - b) / S), 'That is the voltage across the other two resistors together.']],
+      `V = ${E} × ${b}/(${a} + ${b} + ${c}) = ${vo(v)}.`); },
+  () => { const [r1, r2] = pick2([1, 2, 3, 4, 6, 12]), i1 = pick([2, 3, 4, 6]) * 1e-3, I = i1 * (r1 + r2) / r2;
+    return X(`Two resistors, ${r1} kΩ and ${r2} kΩ, are in parallel. The ${r1} kΩ resistor carries ${am(i1)}. What is the total current?`, am(I),
+      [[am(i1 * (r1 + r2) / r1), 'You divided by the wrong resistor. Use V = I₁R₁, then add both branch currents.'], [am(2 * i1), 'Doubling only works when the branches are equal.'], [am(i1 * r2 / r1), `That is the current in the ${r2} kΩ branch alone.`]],
+      `V = ${am(i1)} × ${r1} kΩ = ${vo(i1 * r1 * 1e3)}. The ${r2} kΩ branch carries ${am(i1 * r1 / r2)}. Total = ${am(I)}.`); },
+  () => { const r1 = pick([1, 2, 3, 4, 6]), r2 = pick([2, 3, 4, 6, 8, 12]), E = pick([12, 18, 24, 30]), V = E * r2 / (r1 + r2);
+    return X(`A divider has ${E} V across R1 = ${r1} kΩ in series with R2. What R2 gives ${fx(V)} V across R2?`, k(r2),
+      [[k(r1 * (E - V) / V), 'You inverted the ratio: R2/R1 = V<sub>R2</sub>/V<sub>R1</sub>.'], [k(r1 * V / E), 'Divide by the voltage across R1, not by E.'], [k(r1 + r2), 'That would be the total resistance.']],
+      `V<sub>R1</sub> = ${E} − ${fx(V)} = ${fx(E - V)} V. Same current, so R2 = R1 × ${fx(V)}/${fx(E - V)} = ${k(r2)}.`); },
+  () => { const r1 = pick([2, 4, 6, 10]), r2 = pick([2, 3, 5, 8, 10]), E = pick([10, 12, 20, 24]), I = E / (r1 + r2), P = I * I * r2;
+    return X(`${E} V drives ${r1} Ω and ${r2} Ω in series. How much power does the ${r2} Ω resistor dissipate?`, wa(P),
+      [[wa(E * E / r2), `You used the full ${E} V across ${r2} Ω, but it only gets part of it.`], [wa(E * I), 'That is the total power from the source.'], [wa(I * r2), 'P = I²R, not I·R.']],
+      `I = ${E}/${r1 + r2} = ${am(I)}, P = I²R = ${am(I)}² × ${r2} = ${wa(P)}.`); },
+  () => { const [a, b, c] = pick([[2, 3, 6], [4, 4, 2], [3, 6, 6], [2, 4, 4], [6, 12, 4]]), I = pick([6, 12, 18, 24]) * 1e-3, G = 1 / a + 1 / b + 1 / c, i = I * (1 / a) / G;
+    return X(`A ${am(I)} source feeds ${a} kΩ ∥ ${b} kΩ ∥ ${c} kΩ. What current flows in the ${a} kΩ resistor?`, am(i),
+      [[am(I * a / (a + b + c)), 'With three branches, use conductances: I<sub>k</sub> = I·G<sub>k</sub>/ΣG.'], [am(I / 3), 'Equal split only for equal resistors.'], [am(I * (b + c) / (a + b + c)), 'The two-resistor shortcut does not extend to three branches like this.']],
+      `V = I × (${a}∥${b}∥${c}) = ${am(I)} × ${fx(1 / G)} kΩ = ${vo(I / G * 1e3)}, so I = V/${a} kΩ = ${am(i)}.`); }
+];
+const divPairV = (img, keys, capOld) => () => { const [r1, r2] = pick2([1, 2, 3, 4, 6, 8, 12]), I = pick([6, 9, 12, 15, 18, 24]) * 1e-3, V = I * par(r1, r2) * 1e3;
+  return X(`A ${am(I)} source feeds ${r1} kΩ ∥ ${r2} kΩ. What voltage appears across the pair?`, vo(V),
+    [[vo(I * (r1 + r2) * 1e3), 'The resistors are in parallel, not series.'], [vo(I * r1 * 1e3), 'You used one resistor; the source sees both.'], [vo(I * r2 * 1e3), 'You used one resistor; the source sees both.']],
+    `R = ${r1} ∥ ${r2} = ${fx(par(r1, r2))} kΩ, V = ${am(I)} × ${fx(par(r1, r2))} kΩ = ${vo(V)}.`, img,
+    [[keys[0], am(I)], [keys[1], r1 + ' kΩ'], [keys[2], r2 + ' kΩ'], ['I = ?', 'V = ?'], [capOld, 'Find the voltage across the parallel pair']]); };
+const divSeriesI = () => { const [r1, r2] = pick2([1, 2, 3, 4, 5, 6, 8]), E = pick([6, 9, 12, 18, 24]), I = E / ((r1 + r2) * 1e3);
+  return X(`${E} V across ${r1} kΩ and ${r2} kΩ in series: what current flows, and what is the voltage across the ${r1} kΩ resistor?`, `${am(I)}, ${vo(I * r1 * 1e3)}`,
+    [[`${am(E / (r1 * 1e3))}, ${vo(E)}`, `The ${r1} kΩ resistor doesn't get the full ${E} V.`], [`${am(I)}, ${vo(I * r2 * 1e3)}`, 'Right current, but that voltage belongs to the other resistor.'], [`${am(E / (par(r1, r2) * 1e3))}, ${vo(E / 2)}`, 'Series resistors add; they are not in parallel.']],
+    `I = ${E}/${r1 + r2} kΩ = ${am(I)}. V = ${am(I)} × ${r1} kΩ = ${vo(I * r1 * 1e3)}.`, 'f2',
+    [['24 V', E + ' V'], ['2 kΩ', r1 + ' kΩ'], ['6 kΩ', r2 + ' kΩ'], ['V = ?', ''], ['Problem 2: voltage across the 6 kΩ resistor', `Find I and the voltage across ${r1} kΩ`]]); };
+add('found.ex.1.0', ...DIV, divPairV('f1', ['12 mA', '3 kΩ', '6 kΩ'], 'Problem 1: current in the 3 kΩ resistor'));
+add('found.ex.1.1', ...DIV, divSeriesI);
+add('exam.0', ...DIV, divPairV('e1', ['9 mA', '2 kΩ', '4 kΩ'], 'Find the current in the 4 kΩ resistor'));
+
+const REQ = [
+  () => { const [a, b, c] = pick([[2, 3, 6], [4, 4, 2], [6, 6, 3], [12, 6, 4], [10, 10, 5], [3, 6, 2]]), R = 1 / (1 / a + 1 / b + 1 / c);
+    return X(`What is the total resistance of ${a} Ω, ${b} Ω and ${c} Ω all in parallel?`, om(R),
+      [[om(a + b + c), 'That is series.'], [om(a * b * c / (a + b + c)), 'Product over sum only works for two resistors.'], [om((a + b + c) / 3), 'That is the average, not the parallel combination.']],
+      `1/R = 1/${a} + 1/${b} + 1/${c} = ${fx(1 / R)} S, so R = ${om(R)}. It is always smaller than the smallest resistor.`); },
+  () => { const [rx, r] = pick([[6, 3], [12, 6], [10, 15], [4, 12], [20, 5], [6, 12], [8, 8]]), T = par(rx, r);
+    return X(`What resistor must be placed in parallel with ${rx} Ω to get ${fx(T)} Ω?`, om(r),
+      [[om(rx - T), 'Parallel resistances don’t subtract.'], [om(rx * T / (rx + T)), 'You combined them in parallel again instead of solving for R.'], [om(2 * T), 'That only works when the two are equal.']],
+      `1/R = 1/${fx(T)} − 1/${rx}, so R = ${rx} × ${fx(T)}/(${rx} − ${fx(T)}) = ${om(r)}.`); },
+  () => { const [r1, r2, r3, r4] = [pick([1, 2, 3, 4]), pick([6, 12, 4]), pick([2, 4, 6]), pick([2, 4, 6])], R = r1 + par(r2, r3 + r4);
+    return X(`A ladder: ${r1} Ω in series with [${r2} Ω ∥ (${r3} Ω + ${r4} Ω)]. What is R<sub>T</sub>?`, om(R),
+      [[om(r1 + r2 + r3 + r4), 'Not everything is in series.'], [om(r1 + par(par(r2, r3), r4)), 'Combine from the far end: the inner two are in series first.'], [om(par(r1 + r2, r3 + r4)), `The ${r1} Ω carries the full current, so it is in series.`]],
+      `${r3} + ${r4} = ${r3 + r4} Ω, ∥ ${r2} Ω = ${om(par(r2, r3 + r4))}, + ${r1} Ω = ${om(R)}. Work inward from the end farthest from the source.`); },
+  () => { const [rb, rc] = pick([[6, 3], [12, 6], [4, 4], [10, 15], [12, 4], [6, 12]]), ra = pick([2, 3, 4, 5, 8]), E = pick([12, 18, 24, 30]), R = ra + par(rb, rc), I = E / R;
+    return X(`${E} V is applied across a–b. How much current does the source supply?`, am(I),
+      [[am(E / (ra + rb + rc)), 'Two of the resistors are in parallel, not series.'], [am(E / ra), `You used only the ${ra} Ω.`], [am(E / par(rb, rc)), `You forgot the ${ra} Ω in series.`]],
+      `R<sub>T</sub> = ${ra} + (${rb} ∥ ${rc}) = ${om(R)}, I = ${E}/${fx(R)} = ${am(I)}.`, 'f3',
+      [['4 Ω', ra + ' Ω'], ['6 Ω', rb + ' Ω'], ['3 Ω', rc + ' Ω'], ['R_T →', ''], ['Problem 3: total resistance seen from a–b', `${E} V applied across a–b: find the current`]]); },
+  () => { const [r1, r2] = pick2([1, 2, 3, 4, 6]), V = pick([6, 9, 12, 18]), P = V * V / ((r1 + r2) * 1e3);
+    return X(`${V} V across ${r1} kΩ and ${r2} kΩ in series. What total power does the source deliver?`, wa(P),
+      [[wa(V * V / (r1 * 1e3)), `You used only the ${r1} kΩ.`], [wa(V * V / (par(r1, r2) * 1e3)), 'Series resistors add.'], [wa(V / ((r1 + r2) * 1e3)), 'That is the current, not the power (P = V²/R).']],
+      `P = V²/R<sub>T</sub> = ${V}²/${r1 + r2} kΩ = ${wa(P)}.`); }
+];
+add('found.quiz.0', ...REQ);
+add('found.quiz.3', ...REQ);
+
+const C1 = (q, ans, alts, why) => () => X(q, ans, alts, why);
+add('found.quiz.1',
+  C1('From outside, an ideal voltage source with a resistor in PARALLEL across it looks like…', 'Just the voltage source', [['The voltage source with that resistor in series', 'The parallel resistor never changes the terminal voltage.'], ['A current source', 'Only a source WITH SERIES resistance converts that way.'], ['An open circuit', 'An ideal source still sets the voltage.']], 'An ideal voltage source fixes the terminal voltage no matter what sits across it, so the parallel R only adds source current.'),
+  C1('From outside, an ideal current source with a resistor in SERIES with it looks like…', 'Just the current source', [['The current source with that resistor in parallel', 'The series resistor can’t change the current an ideal source forces.'], ['A voltage source', 'Only a current source with PARALLEL resistance converts.'], ['A short circuit', 'It still forces its current.']], 'An ideal current source forces its current through anything in series, so that resistor doesn’t change what the rest of the circuit sees.'),
+  C1('In superposition, a dependent (controlled) source is…', 'Left on: only independent sources are turned off', [['Turned off like the others', 'A dependent source depends on circuit variables; it stays in.'], ['Replaced by a short', 'Only independent voltage sources are shorted.'], ['Replaced by an open', 'Only independent current sources are opened.']], 'Only independent sources are switched off one at a time. Dependent sources stay in every sub-circuit.'),
+  C1('An ideal ammeter in a circuit behaves like…', 'A short circuit (0 Ω)', [['An open circuit', 'That is an ideal voltmeter.'], ['A 1 kΩ resistor', 'An ideal meter adds no resistance.'], ['A current source', 'It measures current; it doesn’t force it.']], 'An ammeter goes in series, so ideally it adds no resistance: a short. A voltmeter goes in parallel and is ideally open.'));
+add('found.quiz.2',
+  C1('Current enters the + side of a resistor’s voltage. The resistor is…', 'Absorbing power', [['Delivering power', 'Resistors always absorb; delivering is for sources.'], ['Neither', 'P = VI is positive here.'], ['It depends on the size of R', 'The sign follows the reference directions, not R.']], 'Passive sign convention: current into the + terminal means P = VI > 0, absorbed.'),
+  C1('Going clockwise around a loop you pass through a battery from − to +. In KVL that term is…', 'A voltage rise (+E)', [['A voltage drop (−E)', 'Going − to + gains potential: a rise.'], ['Nothing (0 V)', 'The battery still contributes E.'], ['E divided by the loop resistance', 'KVL adds voltages, not currents.']], 'Entering at − and leaving at + raises the potential by E. Just stay consistent around the loop.'),
+  C1('KCL says that at any node…', 'Total current in = total current out', [['Total voltage in = total voltage out', 'KCL is about currents; KVL is about voltages.'], ['Every branch carries the same current', 'That is series elements, not a node.'], ['Current in = 0', 'Currents flow; only their algebraic sum is zero.']], 'Charge can’t pile up at a node, so the currents entering equal the currents leaving.'),
+  C1('A current source arrow points UP. Inside the source, current flows…', 'Bottom to top, leaving through the top terminal', [['Top to bottom', 'The arrow shows the direction of the current.'], ['Either way', 'The arrow fixes it.'], ['It depends on the load', 'An ideal current source forces its direction.']], 'The arrow is the current’s direction: up through the source, out of the top terminal into the circuit.'));
+
+/* ---------- Ch 8: conversions ---------- */
+const CONV = [
+  () => { const I = pick([2, 3, 4, 5, 6]), r = pick([2, 3, 4, 5, 6, 8]);
+    return X(`Convert a ${I} A current source with ${r} Ω in parallel into a voltage source.`, `${vo(I * r)} with ${r} Ω in series`,
+      [[`${vo(I * r)} with ${r} Ω in parallel`, 'A voltage source gets its resistor in series.'], [`${vo(I / r)} with ${r} Ω in series`, 'E = I × R, not I/R.'], [`${vo(I * r)} with no resistor`, 'The resistance moves; it doesn’t disappear.']],
+      `E = I·R = ${I} × ${r} = ${vo(I * r)}, with the same ${r} Ω moved into series.`); },
+  () => { const E1 = pick([12, 15, 18, 24]), E2 = pick([3, 4, 6, 9]), R = pick([2, 3, 4, 6]), aid = R_() < 0.5, I = (aid ? E1 + E2 : E1 - E2) / R;
+    return X(`Two batteries, ${E1} V and ${E2} V, are in series ${aid ? 'aiding (+ to −)' : 'opposing (+ to +)'} with ${R} Ω. What current flows?`, am(I),
+      [[am((aid ? E1 - E2 : E1 + E2) / R), aid ? 'They aid, so the voltages add.' : 'They oppose, so subtract.'], [am(E1 / R), `You ignored the ${E2} V battery.`], [am(Math.max(E1, E2) / R / 2), 'Combine the sources first, then I = E/R.']],
+      `${aid ? 'Aiding' : 'Opposing'}: E = ${E1} ${aid ? '+' : '−'} ${E2} = ${aid ? E1 + E2 : E1 - E2} V, I = ${am(I)}.`); },
+  () => { const E = pick([12, 18, 24, 30]), rs = pick([2, 3, 4, 6]), rl = pick([2, 3, 6, 8, 12]), IL = E / (rs + rl);
+    return X(`A ${E} V source with ${rs} Ω internal resistance feeds ${rl} Ω. Convert to a current source and find the load current.`, am(IL),
+      [[am(E / rs), `${am(E / rs)} is the source current I = E/R<sub>s</sub>; it then divides with the load.`], [am(E / rl), 'You ignored the internal resistance.'], [am(E / rs * rl / (rs + rl)), 'In the divider the OTHER resistor goes on top.']],
+      `I = ${E}/${rs} = ${am(E / rs)} ∥ ${rs} Ω. Divider: I<sub>L</sub> = ${am(E / rs)} × ${rs}/(${rs} + ${rl}) = ${am(IL)}, the same as E/(R<sub>s</sub> + R<sub>L</sub>).`); },
+  C1('Can an ideal voltage source with NO series resistance be converted into a current source?', 'No: it would need infinite current', [['Yes, with I = E/0', 'Dividing by zero means it can’t be done.'], ['Yes, with R = 1 Ω', 'You can’t invent a resistor.'], ['Only if E is small', 'The size of E doesn’t matter.']], 'Conversion needs a series resistance: I = E/R. With R = 0 there is no equivalent current source.')
+];
+add('ch8.ex.1.0', ...CONV, () => { const E = pick([10, 12, 18, 24]), r = pick([2, 3, 4, 6]), rl = pick([2, 4, 6, 8]), I = E / (r + rl);
+  return X(`A ${rl} Ω load is connected across a–b. What current does it draw?`, am(I),
+    [[am(E / rl), 'You ignored the source’s own resistance.'], [am(E / r), 'That is the short-circuit current (a–b shorted).'], [am(E / (r + rl) * r / rl), 'Series circuit: one current, I = E/(R + R<sub>L</sub>).']],
+    `Series loop: I = ${E}/(${r} + ${rl}) = ${am(I)}.`, 'c8q3', [['12 V', E + ' V'], ['4 Ω', r + ' Ω'], ['Problem 3: convert to an equivalent current source', `Connect ${rl} Ω across a–b: find the current`]]); });
+add('ch8.ex.1.1', ...CONV, () => { const up = pick([4, 5, 6, 8, 9]), dn = pick([1, 2, 3]), [ra, rb] = pick([[3, 6], [4, 4], [6, 12], [4, 12], [6, 3]]), V = (up - dn) * par(ra, rb);
+  return X(`Find the current in the ${rb} Ω resistor.`, am(V / rb),
+    [[am(V / ra), `That is the current in the ${ra} Ω resistor.`], [am(up - dn), 'That is the net source current before it divides.'], [am((up + dn) * par(ra, rb) / rb), `The ${dn} A source opposes the other, so subtract.`]],
+    `Net source ${up - dn} A, V = ${up - dn} × (${ra} ∥ ${rb}) = ${vo(V)}, I = ${vo(V)}/${rb} Ω = ${am(V / rb)}.`, 'c8l1',
+    [['6 A', up + ' A'], ['2 A', dn + ' A'], ['3 Ω', ra + ' Ω'], ['6 Ω', rb + ' Ω'], ['Problem 1: reduce to one source, find V', `Find the current in the ${rb} Ω resistor`]]); });
+
+/* ---------- Ch 8: Δ–Y ---------- */
+const DY = [
+  () => { const r = pick([2, 3, 4, 5, 6, 8, 10]); return X(`A Y has three equal ${r} Ω arms. Convert it to a Δ. What is each Δ side?`, om(3 * r),
+    [[om(r / 3), 'That is Δ → Y. Going Y → Δ multiplies by 3.'], [om(r), 'The values change when you convert.'], [om(2 * r), 'R<sub>Δ</sub> = 3R<sub>Y</sub>.']], `R<sub>Δ</sub> = 3R<sub>Y</sub> = ${om(3 * r)}.`); },
+  () => { const a = pick([2, 3, 4, 6]), b = pick([2, 3, 6]), c = pick([1, 2, 4]), N = a * b + b * c + c * a;
+    return X(`A Y has R<sub>a</sub> = ${a} Ω, R<sub>b</sub> = ${b} Ω, R<sub>c</sub> = ${c} Ω. Find the Δ side R<sub>ab</sub> (between a and b).`, om(N / c),
+      [[om(N / a), 'Divide by the arm OPPOSITE side ab, which is R<sub>c</sub>.'], [om(a + b), 'That is just the path a–b through the Y, not the Δ side.'], [om(a * b / c), 'The numerator is the sum of all three pair products.']],
+      `R<sub>ab</sub> = (R<sub>a</sub>R<sub>b</sub> + R<sub>b</sub>R<sub>c</sub> + R<sub>c</sub>R<sub>a</sub>)/R<sub>c</sub> = ${N}/${c} = ${om(N / c)}.`); },
+  () => { const r = pick([3, 6, 9, 12, 15, 30]); return X(`Three equal ${r} Ω resistors form a Δ. What resistance is measured between two of its corners?`, om(2 * r / 3),
+    [[om(r), 'The other two sides form a parallel path.'], [om(3 * r), 'They are not all in series.'], [om(r / 3), 'That is the Y arm, not the corner-to-corner resistance.']],
+    `One side (${r} Ω) in parallel with the other two in series (${2 * r} Ω): ${r} ∥ ${2 * r} = ${om(2 * r / 3)}.`); },
+  () => { const r = pick([2, 3, 4, 5, 10]); return X(`Three equal ${r} Ω resistors form a Y. What resistance is measured between two of its outer terminals?`, om(2 * r),
+    [[om(3 * r), 'Only two arms lie on the path.'], [om(r), 'The current passes through two arms.'], [om(r / 2), 'The arms are in series on that path.']],
+    `Between two terminals the path goes through two arms in series: ${om(2 * r)}. The third arm leads nowhere.`); },
+  C1('When do you NEED a Δ–Y conversion?', 'When no resistors are simply in series or parallel (like an unbalanced bridge)', [['Whenever a circuit has three resistors', 'Only when series/parallel reduction gets stuck.'], ['In every bridge circuit', 'A balanced bridge needs no conversion.'], ['Only with current sources', 'It is a resistor-network tool.']], 'Δ–Y turns a stuck network into one you can reduce with series/parallel steps.')
+];
+add('ch8.ex.2.0', ...DY);
+add('exam.1', ...DY.slice(0, 4), () => { const ab = pick([3, 4, 6, 8]), bc = pick([4, 6, 8, 12]), ca = pick([6, 8, 12]), S = ab + bc + ca, which = pick(['b', 'c']);
+  const v = which === 'b' ? ab * bc / S : bc * ca / S, wrong = which === 'b' ? ab * ca / S : ab * bc / S;
+  return X(`Find the Y arm R<sub>${which}</sub> for this Δ.`, om(v),
+    [[om(wrong), `Use the two sides that touch corner ${which}.`], [om(S / 3), 'R/3 only works when all sides are equal.'], [om(which === 'b' ? bc : ca), 'Apply the formula; the arm isn’t one of the sides.']],
+    `R<sub>${which}</sub> = (product of the two sides touching ${which})/ΣR = ${om(v)}.`, 'e2',
+    [['R_ab = 6 Ω', `R_ab = ${ab} Ω`], ['R_bc = 6 Ω', `R_bc = ${bc} Ω`], ['R_ca = 12 Ω', `R_ca = ${ca} Ω`], ['Find the Y arm R_a (the arm at corner a)', `Find the Y arm R_${which} (the arm at corner ${which})`]]); });
+
+/* ---------- Ch 8: bridge ---------- */
+const BR = [
+  () => { const r1 = pick([2, 3, 4, 6]), r3 = r1 * pick([2, 1.5, 3]), r2 = pick([4, 6, 8, 10]), bal = R_() < 0.5, r4 = bal ? r2 * r3 / r1 : r2 * r3 / r1 + pick([2, 3, 4]);
+    return X(`A bridge has R1 = ${fx(r1)} Ω, R3 = ${fx(r3)} Ω (one side) and R2 = ${fx(r2)} Ω, R4 = ${fx(r4)} Ω (other side). Is it balanced?`, bal ? 'Yes: R1/R3 = R2/R4, so I<sub>5</sub> = 0' : 'No: R1/R3 ≠ R2/R4, so current flows in R5',
+      [[bal ? 'No: R1/R3 ≠ R2/R4, so current flows in R5' : 'Yes: R1/R3 = R2/R4, so I<sub>5</sub> = 0', `Compare the ratios: ${fx(r1 / r3)} vs ${fx(r2 / r4)}.`], ['It depends on the source voltage', 'Balance depends only on the resistor ratios.'], ['It depends on R5', 'R5 doesn’t affect whether the bridge is balanced.']],
+      `R1/R3 = ${fx(r1 / r3)}, R2/R4 = ${fx(r2 / r4)}. ${bal ? 'Equal, so balanced.' : 'Different, so not balanced.'}`); },
+  () => { const r1 = pick([2, 3, 4]), k2 = pick([2, 3]), r2 = pick([2, 4, 6]), r3 = r1 * k2, r4 = r2 * k2, R = par(r1 + r3, r2 + r4);
+    return X(`A balanced bridge: R1 = ${r1} Ω, R3 = ${r3} Ω on one side; R2 = ${r2} Ω, R4 = ${r4} Ω on the other; R5 = 10 Ω in the middle. What resistance does the source see?`, om(R),
+      [[om(r1 + r2 + r3 + r4), 'The two sides are in parallel.'], [om(par(r1, r2) + par(r3, r4) + 10), 'Balanced means R5 carries nothing, so remove it.'], [om(par(r1, r3) + par(r2, r4)), 'Each side is a series pair; the sides are in parallel.']],
+      `Balanced, so drop R5: (${r1} + ${r3}) ∥ (${r2} + ${r4}) = ${om(R)}.`); },
+  () => { const r1 = pick([2, 3, 4, 6]), r3 = pick([2, 4, 6, 12]), E = pick([12, 18, 24]), V = E * r3 / (r1 + r3);
+    return X(`In a balanced bridge driven by ${E} V, one side has R1 = ${r1} Ω (top) and R3 = ${r3} Ω (bottom). What is the voltage at the middle node (across R3)?`, vo(V),
+      [[vo(E * r1 / (r1 + r3)), 'That is across R1.'], [vo(E / 2), 'Halfway only if R1 = R3.'], ['0 V', 'Zero is the voltage ACROSS R5, not at the node.']],
+      `Divider: ${E} × ${r3}/(${r1} + ${r3}) = ${vo(V)}. The other middle node has the same voltage, which is why R5 carries 0 A.`); }
+];
+add('ch8.ex.3.0', ...BR);
+add('ch8.quiz.1', ...BR, () => { const r1 = pick([2, 3, 4]), km = pick([2, 1.5]), m = pick([2, 3]), r3 = r1 * km, r2 = r1 * m, r4 = r2 * km, E = pick([12, 18, 24]), rs = pick([1, 2, 3]);
+  const I = E / (rs + par(r1 + r3, r2 + r4)), i1 = I * (r2 + r4) / (r1 + r3 + r2 + r4);
+  return X(`Find the current through R1.`, am(i1),
+    [[am(I), 'That is the total source current; it splits between the two sides.'], [am(I - i1), 'That is the current in the R2–R4 side.'], [am(E / (rs + r1 + r3)), 'The other side is in parallel; find the total current first.']],
+    `Balanced, so R5 carries 0. Total I = ${am(I)}. The R1–R3 side gets ${am(I)} × ${fx(r2 + r4)}/${fx(r1 + r3 + r2 + r4)} = ${am(i1)}.`, 'circ1',
+    [['12 V', E + ' V'], ['Rs = 2 Ω', `Rs = ${rs} Ω`], ['R1 = 3 Ω', `R1 = ${fx(r1)} Ω`], ['R2 = 6 Ω', `R2 = ${fx(r2)} Ω`], ['R3 = 6 Ω', `R3 = ${fx(r3)} Ω`], ['R4 = 12 Ω', `R4 = ${fx(r4)} Ω`]]); });
+
+/* ---------- Ch 8: nodal / mesh ---------- */
+const NM = [
+  () => { const E1 = pick([10, 12, 18, 24]), E2 = pick([4, 6, 8, 12]), [r1, r2, r3] = pick([[2, 2, 4], [4, 4, 2], [2, 4, 4], [6, 3, 2], [4, 2, 4]]), V = (E1 / r1 + E2 / r2) / (1 / r1 + 1 / r2 + 1 / r3);
+    return X(`One node connects to ${E1} V through ${r1} Ω, to ${E2} V through ${r2} Ω, and to ground through ${r3} Ω. Find the node voltage.`, vo(V),
+      [[vo((E1 + E2) / 2), 'Average of the sources ignores the resistors.'], [vo((E1 / r1 + E2 / r2) / (1 / r1 + 1 / r2)), `You left out the ${r3} Ω to ground.`], [vo(E1 * r3 / (r1 + r3)), `You ignored the ${E2} V branch.`]],
+      `KCL: (V − ${E1})/${r1} + (V − ${E2})/${r2} + V/${r3} = 0 → V = ${vo(V)}.`); },
+  () => { const V1 = pick([12, 10, 8, 15]), V2 = pick([4, 6, 3, 9]), R = pick([2, 3, 4, 5]), I = (V1 - V2) / R;
+    return X(`Node voltages are V1 = ${V1} V and V2 = ${V2} V. What current flows from node 1 to node 2 through ${R} Ω?`, am(I),
+      [[am(V1 / R), 'Use the voltage DIFFERENCE across the resistor.'], [am((V1 + V2) / R), 'Subtract, don’t add.'], [am(-I), 'Current flows from the higher node to the lower one.']],
+      `I = (V1 − V2)/R = (${V1} − ${V2})/${R} = ${am(I)}.`); },
+  () => { const n = pick([3, 4, 5]); return X(`A circuit has ${n} nodes, one chosen as reference, and no voltage sources. How many nodal equations do you need?`, String(n - 1),
+    [[String(n), 'The reference node needs no equation (it is 0 V).'], [String(n - 2), 'Only the reference node is excluded.'], [String(n + 1), 'Count the non-reference nodes.']],
+    `One equation per non-reference node: ${n} − 1 = ${n - 1}.`); },
+  () => { const E1 = pick([12, 18, 24]), E2 = pick([3, 6, 9]), [a, b, c] = pick([[2, 3, 1], [1, 2, 3], [2, 2, 2], [4, 1, 1]]), I = (E1 - E2) / (a + b + c);
+    return X(`A single loop has ${E1} V and ${E2} V opposing each other, and ${a} Ω, ${b} Ω, ${c} Ω. Find the loop current.`, am(I),
+      [[am((E1 + E2) / (a + b + c)), 'The sources oppose, so subtract.'], [am(E1 / (a + b + c)), `You ignored the ${E2} V source.`], [am((E1 - E2) / Math.max(a, b, c)), 'All the resistors are in series around the loop.']],
+      `KVL: ${E1} − ${E2} = I(${a} + ${b} + ${c}) → I = ${am(I)}.`); },
+  C1('A current source sits on an OUTER branch (only one mesh passes through it). That mesh current…', 'Equals the source current (with the right sign)', [['Must be found from a supermesh', 'Supermesh is for a source SHARED by two meshes.'], ['Is zero', 'The source forces a current.'], ['Equals the source current times R', 'Mesh currents are currents.']], 'Only one mesh current flows through it, so that mesh current is the source value: one fewer unknown.'),
+  C1('When a voltage source connects two non-reference nodes, you…', 'Form a supernode: KCL around both nodes plus V1 − V2 = E', [['Write KCL at each node through the source', 'You can’t write the source current with Ohm’s law.'], ['Short the source', 'That is only for finding R<sub>Th</sub>.'], ['Use a supermesh', 'Supermesh is for current sources in mesh analysis.']], 'Its current is unknown, so wrap both nodes in one bubble and add the source equation as the constraint.')
+];
+const nodeLadder = (img, keys, cap) => () => { const R0 = pick([2, 3, 4, 6]), I = pick([2, 3, 4, 6]), v1 = I * 2 * R0 / 3, v2 = v1 / 2, which = pick(['V2', 'mid', 'P']);
+  const subs = [[keys[0], I + ' A'], [keys[1], R0 + ' Ω'], [keys[1], R0 + ' Ω'], [keys[1], R0 + ' Ω']];
+  if (which === 'V2') return X('Use nodal analysis to find V2.', vo(v2), [[vo(v1), 'That is V1.'], [vo(I * R0 / 2), 'You treated V1 as fixed by the source alone.'], [vo(I * R0), 'Write both node equations; V2 depends on V1.']],
+    `Solving the two node equations: V1 = ${vo(v1)}, and V2 = V1/2 = ${vo(v2)}.`, img, subs.concat([[cap, 'Find V2']]));
+  if (which === 'mid') return X('Find the current through the resistor between V1 and V2.', am((v1 - v2) / R0), [[am(v1 / R0), 'Use V1 − V2 across that resistor.'], [am(I), 'The source current splits at node 1.'], [am(I / 2), 'Find V1 and V2 first.']],
+    `V1 = ${vo(v1)}, V2 = ${vo(v2)}, I = (V1 − V2)/${R0} = ${am((v1 - v2) / R0)}.`, img, subs.concat([[cap, 'Find the current between V1 and V2']]));
+  return X('How much power does the current source deliver?', wa(I * v1), [[wa(I * I * R0), 'Use P = V·I with the voltage across the source (V1).'], [wa(I * v2), 'The source sits at node 1, so use V1.'], [wa(I * I * R0 / 3), 'P<sub>source</sub> = I × V1.']],
+    `P = I × V1 = ${I} × ${vo(v1)} = ${wa(I * v1)}.`, img, subs.concat([[cap, 'Find the power from the source']])); };
+add('ch8.quiz.0', ...NM, nodeLadder('c8q4', ['2 A', '4 Ω'], 'Problem 4: write the nodal equations, find V1'));
+add('exam.3', ...NM, nodeLadder('e5', ['6 A', '2 Ω'], 'Nodal analysis: find V1'));
+add('ch8.quiz.2', ...NM, () => { const E1 = pick([10, 12, 15]), E2 = pick([2, 4, 6]), R1 = pick([1, 2, 3]), R2 = pick([2, 4, 6]), R3 = pick([1, 2, 3]);
+  const a = R1 + R2, d = R2 + R3, det = a * d - R2 * R2, I1 = (E1 * d - R2 * E2) / det, I2 = (-a * E2 + R2 * E1) / det;
+  return X(`Find the current supplied by the ${E1} V source (mesh current I₁).`, am(I1),
+    [[am(I1 - I2), 'That is the current in the shared resistor.'], [am(E1 / (R1 + R2)), 'Mesh 2 also affects I₁; solve both equations.'], [am(I2), 'That is I₂.']],
+    `${a}I₁ − ${R2}I₂ = ${E1} and −${R2}I₁ + ${d}I₂ = −${E2} → I₁ = ${am(I1)}, I₂ = ${am(I2)}.`, 'circ4',
+    [['10 V', E1 + ' V'], ['R1 = 2 Ω', `R1 = ${R1} Ω`], ['R2 = 4 Ω', `R2 = ${R2} Ω`], ['R3 = 2 Ω', `R3 = ${R3} Ω`], ['4 V', E2 + ' V']]); });
+add('exam.2', ...NM, () => { const E = pick([9, 12, 18, 24]), r1 = pick([1, 2, 3, 4]), [r2, r3] = pick([[6, 3], [4, 4], [3, 6], [12, 6]]), I = E / (r1 + par(r2, r3)), i3 = I * r2 / (r2 + r3);
+  return X('Find the current in R3 (and the power it dissipates).', `${am(i3)}, ${wa(i3 * i3 * r3)}`,
+    [[`${am(I)}, ${wa(I * I * r3)}`, 'R3 gets only its share of the source current.'], [`${am(I - i3)}, ${wa((I - i3) ** 2 * r3)}`, 'That is the current in R2.'], [`${am(i3)}, ${wa(i3 * r3)}`, 'P = I²R.']],
+    `I = ${E}/(${r1} + ${r2}∥${r3}) = ${am(I)}. I<sub>R3</sub> = ${am(I)} × ${r2}/${r2 + r3} = ${am(i3)}, P = ${wa(i3 * i3 * r3)}.`, 'e4',
+    [['12 V', E + ' V'], ['R1 = 3 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 3 Ω', `R3 = ${r3} Ω`], ['Find the current in R2 (mesh or series–parallel)', 'Find the current in R3 and its power']]); });
+add('ch8.quiz.3', ...NM, () => { const E = pick([12, 18, 24]), ra = pick([1, 2, 3]), rb = pick([2, 4, 6]), Is = pick([1, 2, 3]), i1 = (E - rb * Is) / (ra + rb), i2 = i1 + Is;
+  if (i1 <= 0) throw new Error('retry');
+  return X(`Find the voltage across the ${rb} Ω resistor.`, vo(rb * i2),
+    [[vo(rb * i1), 'That resistor carries I2, not I1.'], [vo(E), 'The 12 V is shared around the outer loop.'], [vo(rb * Is), `${Is} A is only the difference I2 − I1.`]],
+    `Supermesh: ${E} = ${ra}I1 + ${rb}I2 with I2 − I1 = ${Is} → I2 = ${am(i2)}, V = ${rb} × ${am(i2)} = ${vo(rb * i2)}.`, 'supermesh',
+    [['12 V', E + ' V'], ['2 Ω', ra + ' Ω'], ['2 A', Is + ' A'], ['4 Ω', rb + ' Ω'], ['Problem 2: find I1 and I2 (both clockwise)', `Find the voltage across the ${rb} Ω resistor`]]); });
+const snode = (img, keys, cap, f) => () => { const Is = pick([2, 3, 4]), ra = pick([2, 4, 5]), E = pick([1, 2, 4, 5]), rb = f ? ra : pick([2, 4, 5, 6]), v1 = (Is + E / rb) / (1 / ra + 1 / rb), v2 = v1 - E;
+  if (v2 <= 0) throw new Error('retry');
+  return X(`Find V2 and the current through the resistor at V2.`, `${vo(v2)}, ${am(v2 / rb)}`,
+    [[`${vo(v1)}, ${am(v1 / rb)}`, 'Those use V1; V2 = V1 − E.'], [`${vo(v1 + E)}, ${am((v1 + E) / rb)}`, 'V1 is the + side, so V2 = V1 − E.'], [`${vo(v2)}, ${am(Is)}`, 'The source current splits between both resistors.']],
+    `Supernode: ${Is} = V1/${ra} + V2/${rb}, V1 = V2 + ${E} → V2 = ${vo(v2)}, I = ${am(v2 / rb)}.`, img,
+    [[keys[0], Is + ' A'], [keys[1], ra + ' Ω'], [keys[2], E + ' V'], [keys[3], rb + ' Ω'], [cap, 'Find V2 and the current at V2']]); };
+add('ch8.quiz.4', ...NM, snode('supernode', ['3 A', '2 Ω', '2 V', '4 Ω'], 'Problem 3: find V1 and V2 (bubble V1, the 2 V source and V2)'));
+add('exam.4', ...NM, snode('e6', ['2 A', '5 Ω', '5 V', '5 Ω'], 'Supernode: find V1', true));
+
+/* ---------- Ch 9: superposition ---------- */
+const SUP = [
+  () => { const E1 = pick([12, 18, 24]), E2 = pick([6, 12]), [r1, r2, r3] = pick([[2, 2, 2], [4, 4, 2], [3, 6, 2], [6, 3, 6]]), V = (E1 / r1 + E2 / r2) / (1 / r1 + 1 / r2 + 1 / r3), a = E1 / r1 / (1 / r1 + 1 / r2 + 1 / r3) / r3, b = E2 / r2 / (1 / r1 + 1 / r2 + 1 / r3) / r3;
+    return X(`${E1} V feeds a middle node through ${r1} Ω, ${E2} V feeds it through ${r2} Ω, and ${r3} Ω goes from the node to ground. Use superposition to find the current in ${r3} Ω.`, am(V / r3),
+      [[am(a), `That is only the ${E1} V source’s share.`], [am(b), `That is only the ${E2} V source’s share.`], [am((E1 + E2) / (r1 + r2 + r3)), 'Each source sees the other resistors in series–parallel; work each case separately.']],
+      `${E1} V alone gives ${am(a)}, ${E2} V alone gives ${am(b)}. Same direction, so I = ${am(V / r3)}.`); },
+  () => { const a = pick([2, 3, 4, 5]), b = pick([1, 2, 3]), r = pick([2, 4, 5]);
+    return X(`In a ${r} Ω resistor, source 1 alone gives ${a} A downward and source 2 alone gives ${b} A upward. What is the actual current and power?`, `${am(a - b)} down, ${wa((a - b) ** 2 * r)}`,
+      [[`${am(a + b)} down, ${wa((a + b) ** 2 * r)}`, 'Opposite directions subtract.'], [`${am(a - b)} down, ${wa(a * a * r - b * b * r)}`, 'Find the net current first, then I²R.'], [`${am(a - b)} down, ${wa(a * a * r + b * b * r)}`, 'Power doesn’t superpose.']],
+      `Net = ${a} − ${b} = ${am(a - b)} down, P = ${am(a - b)}² × ${r} = ${wa((a - b) ** 2 * r)}.`); },
+  C1('Superposition can be used directly to find…', 'Currents and voltages (in linear circuits)', [['Power', 'Power is I²R, which isn’t linear.'], ['Energy stored', 'Energy depends on squares too.'], ['Anything, in any circuit', 'It needs a linear circuit.']], 'Add currents or voltages from each source, then compute power from the total.'),
+  C1('When finding one source’s contribution, the OTHER current sources are replaced by…', 'Open circuits', [['Short circuits', 'Shorts are for voltage sources.'], ['Resistors equal to I', 'A source turned off leaves nothing behind.'], ['Nothing; they stay', 'Only one independent source is on at a time.']], 'A current source set to 0 A carries no current: an open.')
+];
+add('ch9.ex.1.0', ...SUP, () => { const E = pick([6, 10, 12, 20]), [r1, r2] = pick([[5, 5], [4, 4], [6, 3], [2, 6]]), Is = pick([1, 2, 3]), a = E * r2 / (r1 + r2), b = Is * par(r1, r2), which = pick(['E', 'I']);
+  return X(`What does the ${which === 'E' ? E + ' V source' : Is + ' A source'} ALONE contribute to V<sub>X</sub>?`, vo(which === 'E' ? a : b),
+    [[vo(which === 'E' ? b : a), 'That is the other source’s contribution.'], [vo(a + b), 'That is the total from both.'], [vo(which === 'E' ? E : Is * r2), which === 'E' ? 'The voltage divides between the two resistors.' : 'With the voltage source shorted, the resistors are in parallel.']],
+    which === 'E' ? `Current source opened: divider ${E} × ${r2}/${r1 + r2} = ${vo(a)}.` : `Voltage source shorted: ${Is} × (${r1} ∥ ${r2}) = ${vo(b)}.`, 'c9q4',
+    [['10 V', E + ' V'], ['5 Ω', r1 + ' Ω'], ['5 Ω', r2 + ' Ω'], ['2 A', Is + ' A'], ['Problem 4: find V_X by superposition', 'Find one source’s contribution to V_X']]); });
+const supCirc = (img, keys, cap) => () => { const E = pick([9, 12, 18]), [r1, r2] = pick([[6, 3], [3, 6], [4, 4], [2, 6]]), Is = pick([1, 2, 3]), a = E / (r1 + r2), b = Is * r1 / (r1 + r2), V = (a + b) * r2;
+  return X(`Find the voltage across R2 (${r2} Ω).`, vo(V),
+    [[vo(a * r2), 'Only the voltage source’s share.'], [vo(b * r2), 'Only the current source’s share.'], [vo(E), 'R2 doesn’t get the full source voltage.']],
+    `I<sub>R2</sub> = ${am(a)} + ${am(b)} = ${am(a + b)}, V = ${am(a + b)} × ${r2} = ${vo(V)}.`, img,
+    [[keys[0], E + ' V'], [keys[1], (keys[1].startsWith('R1') ? 'R1 = ' : '') + r1 + ' Ω'], [keys[2], (keys[2].startsWith('R2') ? 'R2 = ' : '') + r2 + ' Ω'], [keys[3], Is + ' A']].concat(cap ? [[cap, 'Superposition: find V across the right resistor'], ['I ↓', 'V ?']] : [])); };
+add('ch9.quiz.1', ...SUP, supCirc('circ3', ['12 V', 'R1 = 6 Ω', 'R2 = 3 Ω', '3 A']));
+add('exam.5', ...SUP, supCirc('e7', ['18 V', '6 Ω', '3 Ω', '3 A'], 'Superposition: find I in the 3 Ω resistor'));
+const PTRAP = [SUP[1], SUP[2], () => { const [v1, v2] = pick2([2, 3, 4, 6]), r = pick([2, 4, 8]);
+  return X(`Superposition gives ${v1} V and ${v2} V (same polarity) across a ${r} Ω resistor. What power does it dissipate?`, wa((v1 + v2) ** 2 / r),
+    [[wa((v1 * v1 + v2 * v2) / r), 'Add the voltages first; powers don’t add.'], [wa((v1 + v2) / r), 'That is the current.'], [wa((v1 + v2) ** 2 * r), 'P = V²/R.']],
+    `V = ${v1 + v2} V, P = ${v1 + v2}²/${r} = ${wa((v1 + v2) ** 2 / r)}.`); }];
+add('ch9.quiz.2', ...PTRAP); add('exam.6', ...PTRAP);
+
+/* ---------- Ch 9: Thévenin / Norton / max power ---------- */
+const TH = [
+  () => { const E = pick([12, 18, 24, 30]), r = pick([2, 3, 4, 6]); return X(`Convert E<sub>Th</sub> = ${E} V, R<sub>Th</sub> = ${r} Ω into a Norton equivalent.`, NT(E / r, r),
+    [[NT(E * r, r), 'I<sub>N</sub> = E<sub>Th</sub>/R<sub>Th</sub>.'], [NT(E / r, 1 / r), 'The resistance stays the same.'], [NT(E, r), 'The short-circuit current is E/R.']], `I<sub>N</sub> = ${E}/${r} = ${am(E / r)}, R<sub>N</sub> = ${r} Ω.`); },
+  () => { const Voc = pick([10, 12, 15, 20, 24]), r = pick([2, 4, 5]); const Isc = Voc / r; return X(`A network measures ${Voc} V with its terminals open and ${fx(Isc)} A with them shorted. What is R<sub>Th</sub>?`, om(r),
+    [[om(Voc * Isc), 'Divide, don’t multiply.'], [om(Isc / Voc), 'R = V<sub>oc</sub>/I<sub>sc</sub>.'], [om(Voc), 'That is E<sub>Th</sub>.']], `R<sub>Th</sub> = V<sub>oc</sub>/I<sub>sc</sub> = ${Voc}/${fx(Isc)} = ${om(r)}.`); },
+  () => { const E = pick([12, 18, 24]), r = pick([2, 3, 4, 6]), I = pick([1, 1.5, 2]); const RL = E / I - r; if (RL <= 0) throw new Error('retry');
+    return X(`E<sub>Th</sub> = ${E} V, R<sub>Th</sub> = ${r} Ω. What load gives a load current of ${am(I)}?`, om(RL),
+      [[om(E / I), 'That is the TOTAL resistance; subtract R<sub>Th</sub>.'], [om(r), 'Matching gives max power, not this current.'], [om(E / I + r), 'Subtract R<sub>Th</sub>, don’t add it.']], `R<sub>Th</sub> + R<sub>L</sub> = ${E}/${I} = ${fx(E / I)} Ω, so R<sub>L</sub> = ${om(RL)}.`); },
+  () => { const E = pick([12, 20, 24]), r = pick([2, 4, 6]), rl = pick([2, 4, 6, 10, 12]); const V = E * rl / (r + rl);
+    return X(`E<sub>Th</sub> = ${E} V, R<sub>Th</sub> = ${r} Ω drives a ${rl} Ω load. What is the load voltage?`, vo(V),
+      [[vo(E), 'Some voltage drops across R<sub>Th</sub>.'], [vo(E * r / (r + rl)), 'That is the drop across R<sub>Th</sub>.'], [vo(E / 2), 'Half only when R<sub>L</sub> = R<sub>Th</sub>.']], `V<sub>L</sub> = ${E} × ${rl}/(${r} + ${rl}) = ${vo(V)}.`); }
+];
+const thLoad = () => { const t = thevBase(), rl = pick([2, 4, 6, 8, 12]), I = t.eth / (t.rth + rl);
+  return X(`A ${rl} Ω load is connected across a–b. What current does it draw?`, am(I),
+    [[am(t.E / (t.r1 + rl)), 'Find the Thévenin equivalent first; R2 shares the current.'], [am(t.eth / rl), 'You forgot R<sub>Th</sub>.'], [am(t.E / (t.r1 + t.r2 + rl)), 'The load is in parallel with R2, not in series with both.']],
+    `E<sub>Th</sub> = ${vo(t.eth)}, R<sub>Th</sub> = ${om(t.rth)}, I = ${vo(t.eth)}/(${fx(t.rth)} + ${rl}) = ${am(I)}.`, 'c9q1', thSubs(t).concat([['Problems 1–3: Thévenin, max power and Norton across a–b', `A ${rl} Ω load across a–b: find its current`]])); };
+add('ch9.ex.2.0', ...TH, thLoad); add('ch9.ex.2.1', ...TH, thLoad);
+add('ch9.quiz.0', ...TH, () => { const E = pick([12, 18, 24]), [r1, r2] = pick([[3, 6], [6, 3], [4, 4], [6, 12]]), r3 = pick([1, 2, 3]), rl = pick([2, 4, 6]), eth = E * r2 / (r1 + r2), rth = par(r1, r2) + r3, I = eth / (rth + rl);
+  return X(`Find the power delivered to R<sub>L</sub> = ${rl} Ω.`, wa(I * I * rl),
+    [[wa(eth * eth / (4 * rth)), 'That is the MAX power, reached only if R<sub>L</sub> = R<sub>Th</sub>.'], [wa(I * rl), 'P = I²R.'], [wa((E / (rth + rl)) ** 2 * rl), 'Use E<sub>Th</sub>, not the source voltage.']],
+    `E<sub>Th</sub> = ${vo(eth)}, R<sub>Th</sub> = ${om(rth)}, I = ${am(I)}, P = I²R<sub>L</sub> = ${wa(I * I * rl)}.`, 'circ2',
+    [['18 V', E + ' V'], ['R1 = 3 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 2 Ω', `R3 = ${r3} Ω`], ['RL = 4 Ω', `RL = ${rl} Ω`]]); });
+add('exam.7', ...TH, () => { const E = pick([12, 18, 24, 30]), [r1, r2] = pick([[10, 15], [6, 12], [4, 4], [3, 6]]), r3 = pick([2, 3, 4]), eth = E * r2 / (r1 + r2), rth = par(r1, r2) + r3;
+  return X('Find the Norton equivalent at a–b.', NT(eth / rth, rth),
+    [[NT(E / r1, rth), 'Shorting a–b: the current through R3 divides from R2, not E/R1.'], [NT(eth / rth, r1 + r2 + r3), 'R<sub>N</sub> = R<sub>Th</sub>: the source is shorted, so R1 ∥ R2, plus R3.'], [NT(E / (r1 + r2 + r3), rth), 'I<sub>N</sub> = E<sub>Th</sub>/R<sub>Th</sub>.']],
+    `E<sub>Th</sub> = ${vo(eth)}, R<sub>Th</sub> = ${om(rth)}, I<sub>N</sub> = ${am(eth / rth)}.`, 'e9',
+    [['30 V', E + ' V'], ['R1 = 10 Ω', `R1 = ${r1} Ω`], ['R2 = 15 Ω', `R2 = ${r2} Ω`], ['R3 = 4 Ω', `R3 = ${r3} Ω`], ['Find the Thévenin equivalent at a–b', 'Find the Norton equivalent at a–b']]); });
+const MP = [
+  () => { const E = pick([12, 18, 24]), r = pick([2, 3, 4, 6]), kk = pick([2, 3, 0.5]); const RL = kk * r, P = E * E * RL / (r + RL) ** 2;
+    return X(`E<sub>Th</sub> = ${E} V, R<sub>Th</sub> = ${r} Ω. What power reaches a ${fx(RL)} Ω load?`, wa(P),
+      [[wa(E * E / (4 * r)), 'That is the maximum, only when R<sub>L</sub> = R<sub>Th</sub>.'], [wa(E * E / RL), 'Some voltage drops across R<sub>Th</sub>.'], [wa(E * E / (r + RL)), 'That is the total power from the source.']],
+      `I = ${E}/(${r} + ${fx(RL)}) = ${am(E / (r + RL))}, P = I²R<sub>L</sub> = ${wa(P)}. Less than the max ${wa(E * E / (4 * r))}.`); },
+  () => { const kk = pick([1, 2, 3, 4, 9]); return X(`What is the efficiency when R<sub>L</sub> = ${kk === 1 ? '' : kk}R<sub>Th</sub>?`, `${fx(100 * kk / (1 + kk))}%`,
+    [[`${fx(100 / (1 + kk))}%`, 'Efficiency = R<sub>L</sub>/(R<sub>L</sub> + R<sub>Th</sub>).'], ['100%', 'Some power is always lost in R<sub>Th</sub>.'], [kk === 1 ? '25%' : '50%', kk === 1 ? 'Half the power reaches the load.' : '50% is only at R<sub>L</sub> = R<sub>Th</sub>.']],
+    `η = R<sub>L</sub>/(R<sub>L</sub> + R<sub>Th</sub>) = ${kk}/${kk + 1} = ${fx(100 * kk / (1 + kk))}%.`); },
+  () => { const [r1, r2] = pick([[6, 3], [4, 12], [10, 10], [6, 12]]), r3 = pick([0, 1, 2, 4]); const R = par(r1, r2) + r3;
+    return X(`A source with R1 = ${r1} Ω in series, R2 = ${r2} Ω across the output${r3 ? `, then R3 = ${r3} Ω in series to the terminals` : ''}. What load gets maximum power?`, om(R),
+      [[om(r1 + r2 + r3), 'With the source shorted, R1 and R2 are in parallel.'], [om(r2 + r3), 'R1 also connects across once the source is shorted.'], [om(r1), 'Find R<sub>Th</sub> of the whole network.']],
+      `R<sub>L</sub> = R<sub>Th</sub> = ${r1} ∥ ${r2}${r3 ? ` + ${r3}` : ''} = ${om(R)}.`); }
+];
+add('ch9.ex.3.0', ...MP); add('exam.8', ...MP);
+add('ch9.quiz.3', ...MP, () => { const I = pick([2, 3, 4, 6]), r = pick([4, 6, 8, 10]);
+  return X('At maximum power, what are the load current and load voltage?', `${am(I / 2)}, ${vo(I * r / 2)}`,
+    [[`${am(I)}, ${vo(I * r)}`, 'At R<sub>L</sub> = R<sub>N</sub> the current splits in half.'], [`${am(I / 2)}, ${vo(I * r)}`, 'V = (I/2) × R<sub>L</sub>.'], [`${am(I / 4)}, ${vo(I * r / 4)}`, 'Equal resistors split the current in half.']],
+    `R<sub>L</sub> = ${r} Ω equals R<sub>N</sub>, so I<sub>L</sub> = ${am(I / 2)} and V = ${am(I / 2)} × ${r} = ${vo(I * r / 2)}.`, 'c9l1', [['I_N = 3 A', `I_N = ${I} A`], ['R_N = 8 Ω', `R_N = ${r} Ω`], ['Problem 1: R_L for maximum power, and that power', 'At maximum power: find I_L and V_L']]); });
+add('ch9.quiz.4', MP[1],
+  C1('Maximum power transfer (R<sub>L</sub> = R<sub>Th</sub>) gives…', 'The most power to the load, at only 50% efficiency', [['The highest efficiency', 'Efficiency keeps rising as R<sub>L</sub> grows.'], ['100% efficiency', 'Half is lost in R<sub>Th</sub>.'], ['The largest load current', 'The largest current is with R<sub>L</sub> = 0.']], 'Matched loads get the most power, but R<sub>Th</sub> burns an equal amount.'),
+  C1('For the highest EFFICIENCY, the load should be…', 'Much larger than R<sub>Th</sub>', [['Equal to R<sub>Th</sub>', 'That maximizes power, not efficiency.'], ['Much smaller than R<sub>Th</sub>', 'Then most power is lost in R<sub>Th</sub>.'], ['0 Ω (a short)', 'A short gets no power at all.']], 'η = R<sub>L</sub>/(R<sub>L</sub> + R<sub>Th</sub>) approaches 100% as R<sub>L</sub> ≫ R<sub>Th</sub>. Power companies work this way.'));
+
+/* ---------- Ch 10: capacitors ---------- */
+const CAP = [
+  () => { const r = pick([1, 2, 5, 10]), c = pick([10, 20, 47, 100]); const t = r * 1e3 * c * 1e-6;
+    return X(`What is τ for R = ${r} kΩ and C = ${c} µF?`, se(t), [[se(t * 5), 'That is 5τ, the full-charge time.'], [se(r * 1e3 / (c * 1e-6)), 'τ = R × C.'], [se(t / 1000), 'Check kΩ × µF = ms.']], `τ = ${r} kΩ × ${c} µF = ${se(t)}.`); },
+  () => { const E = pick([10, 12, 20, 24]), n = pick([1, 2, 3]); const v = E * (1 - Math.exp(-n));
+    return X(`An uncharged capacitor charges toward ${E} V. What is v<sub>C</sub> after ${n}τ?`, vo(v),
+      [[vo(E * Math.exp(-n)), 'That is the remaining gap, not v<sub>C</sub>.'], [vo(E * n / 5), 'The rise is exponential, not linear.'], [vo(E), 'Full charge takes about 5τ.']], `v<sub>C</sub> = ${E}(1 − e<sup>−${n}</sup>) = ${vo(v)}.`); },
+  () => { const E = pick([10, 12, 20, 24]), R = pick([1, 2, 4, 5]); return X(`An uncharged capacitor in series with ${R} kΩ is switched onto ${E} V. What is i<sub>C</sub> at t = 0⁺?`, am(E / (R * 1e3)),
+    [['0 A', 'An uncharged capacitor acts as a SHORT at t = 0⁺, not an open.'], [am(E / (R * 1e3) * 0.368), 'That is the current after one τ.'], [am(E / (R * 1e3) / 5), 'At t = 0⁺ all of E is across R.']], `v<sub>C</sub>(0⁺) = 0, so all ${E} V is across R: i = ${E}/${R} kΩ = ${am(E / (R * 1e3))}.`); },
+  () => { const V0 = pick([10, 12, 20, 24]), t = pick([1, 2, 5]), n = pick([1, 2]); const v = V0 * Math.exp(-n);
+    return X(`A capacitor charged to ${V0} V discharges with τ = ${t} ms. What is v<sub>C</sub> at t = ${n * t} ms?`, vo(v),
+      [[vo(V0 * (1 - Math.exp(-n))), 'That is a charging curve; here it decays.'], [vo(V0 / (n + 1)), 'Use e<sup>−t/τ</sup>.'], ['0 V', 'It takes about 5τ to fully discharge.']], `v = ${V0}e<sup>−${n * t}/${t}</sup> = ${V0}e<sup>−${n}</sup> = ${vo(v)}.`); },
+  () => { const [c1, c2] = pick([[2, 4], [10, 22], [1, 3], [4.7, 10]]), V = pick([6, 10, 12]); return X(`${c1} µF and ${c2} µF are in PARALLEL across ${V} V. What is the total charge?`, eng((c1 + c2) * 1e-6 * V, 'C'),
+    [[eng(par(c1, c2) * 1e-6 * V, 'C'), 'Parallel capacitors ADD.'], [eng(c1 * 1e-6 * V, 'C'), 'That is one capacitor’s charge.'], [eng((c1 + c2) * 1e-6 / V, 'C'), 'Q = CV.']], `C<sub>T</sub> = ${fx(c1 + c2)} µF, Q = ${fx(c1 + c2)} µF × ${V} V = ${eng((c1 + c2) * 1e-6 * V, 'C')}.`); },
+  () => { const C = pick([10, 47, 100, 220]), V = pick([5, 10, 12, 20]); const W = 0.5 * C * 1e-6 * V * V;
+    return X(`How much energy does a ${C} µF capacitor store at ${V} V?`, eng(W, 'J'), [[eng(2 * W, 'J'), 'You forgot the ½.'], [eng(0.5 * C * 1e-6 * V, 'J'), 'Square V.'], [eng(C * 1e-6 * V, 'J'), 'That is the charge Q (in C), not energy.']], `W = ½CV² = ½ × ${C} µF × ${V}² = ${eng(W, 'J')}.`); },
+  C1('If the plate spacing d of a capacitor is doubled (all else equal), C…', 'Halves', [['Doubles', 'C = εA/d, so C goes DOWN when d goes up.'], ['Stays the same', 'C depends on d.'], ['Quarters', 'C is proportional to 1/d, not 1/d².']], 'C = εA/d: double d, half the capacitance.')
+];
+add('ch10.ex.1.0', ...CAP); add('exam.10', ...CAP);
+add('ch10.ex.1.1', ...CAP, () => { const r = pick([1, 2, 5]), c = pick([10, 20, 50, 100]), E = pick([10, 12, 20, 24]); const t = r * 1e3 * c * 1e-6;
+  return X(`With E = ${E} V, what is v<sub>C</sub> one τ after the switch closes, and when is that?`, `${vo(0.632 * E)} at ${se(t)}`,
+    [[`${vo(0.368 * E)} at ${se(t)}`, '36.8% is what is LEFT to charge, not v<sub>C</sub>.'], [`${vo(E)} at ${se(t)}`, 'Full charge takes about 5τ.'], [`${vo(0.632 * E)} at ${se(5 * t)}`, 'One τ = RC, not 5RC.']],
+    `τ = RC = ${se(t)}; after one τ, v<sub>C</sub> = 63.2% × ${E} = ${vo(0.632 * E)}.`, 'c10q5', [['E', E + ' V'], ['R = 2 kΩ', `R = ${r} kΩ`], ['C = 50 µF', `C = ${c} µF`], ['Problem 5: how long to fully charge?', 'Find v_C after one τ']]); });
+const capSeries2 = (img, labels) => () => { const E = pick([6, 12, 18, 24]), [c1, c2] = pick([[2, 6], [3, 6], [1, 2], [4, 12], [6, 3]]), ct = par(c1, c2);
+  return X(`Find the total capacitance and the charge on each capacitor.`, `${fx(ct)} µF, ${eng(ct * E * 1e-6, 'C')}`,
+    [[`${fx(c1 + c2)} µF, ${eng((c1 + c2) * E * 1e-6, 'C')}`, 'Series capacitors combine like PARALLEL resistors.'], [`${fx(ct)} µF, ${eng(ct * E * 1e-6 / 2, 'C')}`, 'Series capacitors all carry the SAME charge.'], [`${fx(ct)} µF, ${eng(c1 * E * 1e-6, 'C')}`, 'Q = C<sub>T</sub>E, not C1·E.']],
+    `C<sub>T</sub> = ${c1}×${c2}/${c1 + c2} = ${fx(ct)} µF. Series means equal charge: Q = ${fx(ct)} µF × ${E} V = ${eng(ct * E * 1e-6, 'C')}.`, img,
+    [[labels[0], E + ' V'], [labels[1], c1 + ' µF'], [labels[2], c2 + ' µF'], [labels[3], 'Find C_T and the charge on each']]); };
+add('ch10.ex.2.0', ...CAP.slice(4), capSeries2('c10l3', ['24 V', '2 µF', '6 µF', 'Problem 3: find Q and the voltage on each capacitor']));
+add('exam.14', ...CAP.slice(4), capSeries2('e17', ['18 V', '3 µF', '6 µF', 'Find the voltage across the 3 µF capacitor']));
+add('ch10.ex.3.0',
+  () => { const c = pick([1, 2, 4, 5, 10]); return X(`For the graph above on a ${c} µF capacitor, what is i<sub>C</sub> while v<sub>C</sub> is flat?`, '0 A',
+    [[am(c * 1e-6 * 5000), 'That is during the ramp. A flat line has zero slope.'], [am(c * 1e-6 * 10), 'i = C·dv/dt, and dv/dt = 0 here.'], ['It can’t be found', 'Zero slope means zero current.']], 'i = C·dv/dt and the slope is 0, so i = 0. A capacitor at constant voltage acts like an open.'); },
+  () => { const c = pick([1, 2, 4, 5, 10]); return X(`For the graph above on a ${c} µF capacitor, how much charge is stored once v<sub>C</sub> reaches 10 V?`, eng(c * 1e-6 * 10, 'C'),
+    [[eng(c * 1e-6 * 5, 'C'), 'Use the final voltage, 10 V.'], [eng(0.5 * c * 1e-6 * 100, 'C'), 'That is the energy formula.'], [eng(c * 1e-6 / 10, 'C'), 'Q = CV.']], `Q = CV = ${c} µF × 10 V = ${eng(c * 1e-6 * 10, 'C')}.`); },
+  () => { const c = pick([1, 2, 4, 5, 10]); return X(`For the graph above on a ${c} µF capacitor, how much energy is stored at 10 V?`, eng(0.5 * c * 1e-6 * 100, 'J'),
+    [[eng(c * 1e-6 * 100, 'J'), 'You forgot the ½.'], [eng(0.5 * c * 1e-6 * 10, 'J'), 'Square the voltage.'], [eng(0.5 * c * 1e-6 * 25, 'J'), 'Use 10 V, not 5 V.']], `W = ½CV² = ½ × ${c} µF × 10² = ${eng(0.5 * c * 1e-6 * 100, 'J')}.`); });
+add('ch10.quiz.0', ...CAP.slice(0, 4), () => { const E = pick([10, 12, 20, 24]), [r1, r2] = pick([[10, 10], [5, 20], [20, 5], [4, 4]]), c = pick([10, 20, 50]), which = pick(['i0', 'vf']);
+  const subs = [['20 V', E + ' V'], ['R1 = 10 kΩ', `R1 = ${r1} kΩ`], ['R2 = 10 kΩ', `R2 = ${r2} kΩ`], ['C = 20 µF', `C = ${c} µF`]];
+  if (which === 'i0') return X('What current does the source supply at t = 0⁺ (capacitor uncharged)?', am(E / (r1 * 1e3)),
+    [[am(E / ((r1 + r2) * 1e3)), 'At t = 0⁺ the capacitor is a short across R2.'], ['0 A', 'An uncharged capacitor is a short, not an open, at t = 0⁺.'], [am(E / (par(r1, r2) * 1e3)), 'R2 is shorted out, so only R1 limits the current.']],
+    `At t = 0⁺, C is a short across R2, so I = ${E}/${r1} kΩ = ${am(E / (r1 * 1e3))}.`, 'circ5', subs);
+  return X('What is the final (steady-state) capacitor voltage?', vo(E * r2 / (r1 + r2)),
+    [[vo(E), 'In steady state C is open, and R1–R2 form a divider.'], [vo(E * r1 / (r1 + r2)), 'That is across R1.'], ['0 V', 'The capacitor charges up to the voltage across R2.']],
+    `C → open: v<sub>C</sub>(∞) = ${E} × ${r2}/(${r1} + ${r2}) = ${vo(E * r2 / (r1 + r2))}.`, 'circ5', subs); });
+add('ch10.quiz.1', CAP[6], CAP[4], CAP[5]);
+add('ch10.quiz.2', CAP[6], CAP[5], () => { const n = pick([2, 3, 4]), c = pick([10, 20, 30, 60]); return X(`${n} identical ${c} µF capacitors in SERIES. What is C<sub>T</sub>?`, eng(c / n * 1e-6, 'F'),
+  [[eng(c * n * 1e-6, 'F'), 'That is parallel.'], [eng(c * 1e-6, 'F'), 'Series capacitance is smaller than each one.'], [eng(c / (n * n) * 1e-6, 'F'), 'For n equal capacitors in series, C/n.']], `Equal capacitors in series: C/n = ${c}/${n} = ${fx(c / n)} µF.`); });
+add('ch10.quiz.3', ...CAP.slice(1, 4));
+add('ch10.quiz.4', CAP[0], CAP[1], () => { const [r1, r2] = pick([[4, 4], [6, 3], [10, 10], [2, 6]]), c = pick([10, 20, 50]), rp = par(r1, r2);
+  return X(`During DISCHARGE, the source is disconnected and C (${c} µF) discharges through ${r1} kΩ and ${r2} kΩ in SERIES. During charging it saw ${r1} kΩ ∥ ${r2} kΩ. Find both τ values.`, `${se(rp * c * 1e-3)} charging, ${se((r1 + r2) * c * 1e-3)} discharging`,
+    [[`${se((r1 + r2) * c * 1e-3)} charging, ${se(rp * c * 1e-3)} discharging`, 'Swapped.'], [`${se(rp * c * 1e-3)} for both`, 'Each phase has its own R<sub>Th</sub>.'], [`${se(r1 * c * 1e-3)} for both`, 'Use R<sub>Th</sub> seen by C in each phase.']],
+    `Charging: ${fx(rp)} kΩ × ${c} µF = ${se(rp * c * 1e-3)}. Discharging: ${r1 + r2} kΩ × ${c} µF = ${se((r1 + r2) * c * 1e-3)}.`); });
+add('exam.9', ...CAP.slice(0, 4), () => { const E = pick([10, 12, 20]), [r1, r2] = pick([[4, 4], [2, 6], [6, 3], [10, 10]]), c = pick([10, 25, 50]);
+  return X('What is the final capacitor voltage?', vo(E * r2 / (r1 + r2)), [[vo(E), 'R1 and R2 divide the voltage once C is open.'], [vo(E * r1 / (r1 + r2)), 'That is across R1.'], ['0 V', 'C charges to the voltage across R2.']],
+    `Steady state, C = open: v<sub>C</sub> = ${E} × ${r2}/${r1 + r2} = ${vo(E * r2 / (r1 + r2))}.`, 'e12',
+    [['10 V', E + ' V'], ['R1 = 4 kΩ', `R1 = ${r1} kΩ`], ['R2 = 4 kΩ', `R2 = ${r2} kΩ`], ['C = 25 µF', `C = ${c} µF`], ['Find τ for the charging phase', 'Find the final capacitor voltage']]); });
+
+/* ---------- Ch 11: inductors ---------- */
+const IND = [
+  () => { const E = pick([10, 12, 20, 24]), R = pick([2, 4, 5, 10]), L = pick([1, 2, 5]); const If = E / R;
+    return X(`An RL circuit (${R} Ω, ${L} H) is switched onto ${E} V with no initial current. What is i<sub>L</sub> after one τ?`, am(0.632 * If),
+      [[am(If), 'The final value takes about 5τ.'], [am(0.368 * If), '36.8% is what is left to rise.'], [am(0.632 * E / L), 'The final current is E/R.']], `i<sub>L</sub>(∞) = ${E}/${R} = ${am(If)}, after one τ: 63.2% → ${am(0.632 * If)}.`); },
+  () => { const E = pick([10, 12, 24]); return X(`An RL circuit is switched onto ${E} V with no initial current. What is v<sub>L</sub> at t = 0⁺?`, vo(E),
+    [['0 V', 'At t = 0⁺ the inductor is an OPEN, so it takes the whole source voltage.'], [vo(E / 2), 'No current yet, so no drop across R.'], [vo(0.632 * E), 'That is a time-constant value, not t = 0⁺.']], `i<sub>L</sub>(0⁺) = 0, so v<sub>R</sub> = 0 and v<sub>L</sub> = ${E} V.`); },
+  () => { const [a, b] = pick2([2, 3, 4, 5, 6, 10]); return X(`${a} H and ${b} H in SERIES (no mutual coupling). What is L<sub>T</sub>?`, eng(a + b, 'H'),
+    [[eng(par(a, b), 'H'), 'That is parallel.'], [eng(a * b, 'H'), 'Series inductors simply add.'], [eng(Math.max(a, b), 'H'), 'Both add.']], `Series inductors add like resistors: ${a} + ${b} = ${eng(a + b, 'H')}.`); },
+  C1('If the number of turns of a coil is doubled (same core and size), L…', 'Becomes 4 times larger', [['Doubles', 'L ∝ N², not N.'], ['Halves', 'More turns means more inductance.'], ['Stays the same', 'L depends on N.']], 'L = N²μA/l, so 2N gives 4L.'),
+  C1('Right after a switch moves, which quantity can NOT change instantly?', 'The inductor current i<sub>L</sub>', [['The inductor voltage v<sub>L</sub>', 'v<sub>L</sub> can jump; that is the spike.'], ['The resistor current', 'Resistor currents can jump.'], ['The source current', 'It can jump too.']], 'v = L·di/dt: an instant change in i would need infinite voltage.'),
+  () => { const L = pick([0.1, 0.2, 0.5, 1]), I = pick([2, 3, 4]), t = pick([1, 2, 5]) * 1e-3; return X(`A ${L} H inductor current falls from ${I} A to 0 in ${eng(t, 's')} (linearly). What is the average v<sub>L</sub>?`, vo(-L * I / t),
+    [[vo(L * I / t), 'The current is decreasing, so v<sub>L</sub> is negative.'], [vo(-L * I), 'Divide by Δt.'], [vo(-L * I * t), 'v = L·Δi/Δt.']], `v<sub>L</sub> = L·Δi/Δt = ${L} × (−${I})/${eng(t, 's')} = ${vo(-L * I / t)}.`); }
+];
+add('ch11.ex.1.0', ...IND, () => { const L = pick([20, 50, 100, 200]), R = pick([1, 2, 4, 5]), E = pick([10, 12, 20]);
+  return X('What is the final current, and roughly how long until it gets there?', `${am(E / (R * 1e3))} after about ${se(5 * L * 1e-3 / (R * 1e3))}`,
+    [[`${am(E / (R * 1e3))} after about ${se(L * 1e-3 / (R * 1e3))}`, 'One τ only reaches 63.2%; use about 5τ.'], [`0 A after about ${se(5 * L * 1e-3 / (R * 1e3))}`, 'In steady state L is a wire, so I = E/R.'], [`${am(E * L * 1e-3)} after about ${se(5 * L * 1e-3 / (R * 1e3))}`, 'The final current is E/R.']],
+    `I<sub>final</sub> = ${E}/${R} kΩ = ${am(E / (R * 1e3))}, reached after about 5τ = 5 × ${se(L * 1e-3 / (R * 1e3))}.`, 'c10q2',
+    [['E', E + ' V'], ['R = 3 kΩ', `R = ${R} kΩ`], ['L = 60 mH', `L = ${L} mH`], ['Problem 2: find τ', 'Find the final current and settling time']]); });
+add('exam.11', ...IND, () => { const L = pick([50, 100, 200, 500]), R = pick([1, 2, 4, 5]), E = pick([10, 12, 20]);
+  return X('What is v<sub>L</sub> at t = 0⁺, and what is i<sub>L</sub> after one τ?', `${vo(E)}, ${am(0.632 * E / (R * 1e3))}`,
+    [[`0 V, ${am(0.632 * E / (R * 1e3))}`, 'At t = 0⁺, L is open and takes all of E.'], [`${vo(E)}, ${am(E / (R * 1e3))}`, 'After one τ it has only reached 63.2%.'], [`${vo(E)}, ${am(0.368 * E / (R * 1e3))}`, '36.8% is what is left to rise.']],
+    `v<sub>L</sub>(0⁺) = E = ${E} V. i<sub>L</sub>(τ) = 0.632 × ${E}/${R} kΩ = ${am(0.632 * E / (R * 1e3))}.`, 'e14',
+    [['E', E + ' V'], ['R = 4 kΩ', `R = ${R} kΩ`], ['L = 200 mH', `L = ${L} mH`], ['Find τ', 'Find v_L(0⁺) and i_L after one τ']]); });
+const spikeE = (img, k2) => () => { const i = pick(k2.i), r = pick(k2.r), L = pick(k2.L), which = pick(['tau', 'W']);
+  const subs = [[k2.il, `i_L = ${am(i)}`], [k2.rl, om(r)], ['L', `L = ${eng(L, 'H')}`]];
+  if (which === 'tau') return X('After the switch opens, how long does the current take to die out (about 5τ)?', se(5 * L / r),
+    [[se(L / r), 'That is one τ; dying out takes about 5τ.'], [se(5 * L * r), 'τ = L/R.'], [se(5 * r / L), 'τ = L/R, not R/L.']], `τ = L/R = ${eng(L, 'H')}/${om(r)} = ${se(L / r)}, so about 5τ = ${se(5 * L / r)}.`, img, subs.concat([[k2.cap, 'How long until i_L dies out?']]));
+  return X('How much energy does the inductor dump into the resistor after the switch opens?', eng(0.5 * L * i * i, 'J'),
+    [[eng(L * i * i, 'J'), 'You forgot the ½.'], [eng(0.5 * L * i, 'J'), 'Square the current.'], [eng(i * i * r, 'J'), 'That is the initial power (W), not the energy.']], `All the stored energy ends up in R: W = ½Li² = ½ × ${eng(L, 'H')} × ${am(i)}² = ${eng(0.5 * L * i * i, 'J')}.`, img, subs.concat([[k2.cap, 'Energy released after opening']])); };
+add('ch11.ex.2.0', ...IND, spikeE('c10q3', { i: [2e-3, 5e-3, 10e-3], r: [1e3, 2e3, 10e3], L: [0.05, 0.1, 0.2], il: 'i_L = 5 mA', rl: '10 kΩ', cap: 'Problem 3: v_L at t = 0⁺ after the switch opens' }));
+add('exam.12', ...IND, spikeE('e15', { i: [1, 2, 3, 4], r: [5, 10, 20], L: [0.5, 1, 2], il: 'i_L = 3 A', rl: '20 Ω', cap: 'Find v_L at t = 0⁺' }));
+add('ch11.ex.3.0',
+  () => { const L = pick([1, 2, 5, 10]); return X(`For the graph above with L = ${L} H, what is v<sub>L</sub> where i<sub>L</sub> is flat?`, '0 V',
+    [[vo(2 * L), 'That is during the ramp. Flat current means zero slope.'], [vo(L * 4e-3), 'v = L·di/dt, and di/dt = 0.'], ['It can’t be found', 'Zero slope means zero voltage.']], 'v<sub>L</sub> = L·di/dt and the slope is 0, so v<sub>L</sub> = 0. A steady current sees the inductor as a wire.'); },
+  () => { const L = pick([1, 2, 5, 10]); return X(`For the graph above with L = ${L} H, how much energy is stored at the peak current (4 mA)?`, eng(0.5 * L * 16e-6, 'J'),
+    [[eng(L * 16e-6, 'J'), 'You forgot the ½.'], [eng(0.5 * L * 4e-3, 'J'), 'Square the current.'], [eng(0.5 * L * 4e-6, 'J'), 'Use 4 mA = 0.004 A, squared.']], `W = ½Li² = ½ × ${L} × (4 mA)² = ${eng(0.5 * L * 16e-6, 'J')}.`); });
+const steady2 = (img, keys, cap, Lk, Ck) => () => { const E = pick([12, 18, 24]), [r1, r2] = pick([[2, 4], [4, 8], [3, 6], [6, 6]]), L = pick([0.5, 1, 2]), C = pick([10, 20, 100]), I = E / (r1 + r2), Vc = I * r2, which = pick(['WL', 'WC']);
+  const subs = [[keys[0], E + ' V'], [keys[1], r1 + ' Ω'], [keys[2], r2 + ' Ω'], [Lk, `L = ${L} H`], [Ck, `C = ${C} µF`]];
+  if (which === 'WL') return X('In DC steady state, how much energy is stored in the inductor?', eng(0.5 * L * I * I, 'J'),
+    [['0 J', 'Steady current flows through L, so it stores ½LI².'], [eng(L * I * I, 'J'), 'You forgot the ½.'], [eng(0.5 * L * (E / r1) ** 2, 'J'), 'Both resistors are in the path; I = E/(R1 + R2).']], `L = wire, C = open: I = ${am(I)}, W<sub>L</sub> = ½ × ${L} × ${am(I)}² = ${eng(0.5 * L * I * I, 'J')}.`, img, subs.concat([[cap, 'Steady state: energy in L']]));
+  return X('In DC steady state, how much energy is stored in the capacitor?', eng(0.5 * C * 1e-6 * Vc * Vc, 'J'),
+    [['0 J', 'C is open but still charged to the voltage across its resistor.'], [eng(0.5 * C * 1e-6 * E * E, 'J'), 'C only sees the voltage across the resistor next to it.'], [eng(C * 1e-6 * Vc * Vc, 'J'), 'You forgot the ½.']], `I = ${am(I)}, V<sub>C</sub> = ${vo(Vc)}, W<sub>C</sub> = ½ × ${C} µF × ${vo(Vc)}² = ${eng(0.5 * C * 1e-6 * Vc * Vc, 'J')}.`, img, subs.concat([[cap, 'Steady state: energy in C']])); };
+add('ch11.ex.3.1', IND[4], IND[1], steady2('steady', ['12 V', '2 Ω', '4 Ω'], 'Problem 8: DC steady state. Find I, V_C, W_L, W_C', 'L = 0.5 H', 'C = 10 µF'));
+add('exam.13', IND[4], IND[1], steady2('e16', ['24 V', '4 Ω', '8 Ω'], 'DC steady state: find I and V_C', 'L', 'C'));
+add('ch11.quiz.0', ...IND.slice(0, 2), () => { const E = pick([12, 24, 36]), r1 = pick([2, 3, 4, 6]), r2 = pick([6, 8, 12]), L = pick([1, 2, 3]), I0 = E / r1;
+  return X('Find v<sub>L</sub> right after the switch opens (t = 0⁺).', vo(-I0 * r2),
+    [['0 V', 'The current keeps flowing through R2, so there is a voltage.'], [vo(E), 'The source is disconnected after opening.'], [vo(-I0 * (r1 + r2)), 'Only R2 is in the discharge loop.']],
+    `i<sub>L</sub>(0⁺) = ${E}/${r1} = ${am(I0)} flows through R2: v<sub>L</sub> = −${am(I0)} × ${r2} = ${vo(-I0 * r2)}.`, 'circ6',
+    [['24 V', E + ' V'], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 12 Ω', `R2 = ${r2} Ω`], ['L = 3 H', `L = ${L} H`]]); });
+add('ch11.quiz.1', IND[3], IND[2]);
+add('ch11.quiz.2', IND[2], IND[3], () => { const n = pick([2, 3, 4]), l = pick([6, 12, 24]); return X(`${n} identical ${l} mH inductors in PARALLEL. What is L<sub>T</sub>?`, eng(l / n * 1e-3, 'H'),
+  [[eng(l * n * 1e-3, 'H'), 'That is series.'], [eng(l * 1e-3, 'H'), 'Parallel inductance is smaller than each one.'], [eng(l / (n * n) * 1e-3, 'H'), 'For n equal ones in parallel: L/n.']], `Equal inductors in parallel: ${l}/${n} = ${fx(l / n)} mH.`); });
+add('ch11.quiz.3', IND[5], CAP[5]);
+add('ch11.quiz.4', IND[4], IND[1]);
+
+/* Rotate through [original, ...ideas], never repeating the last idea used. */
+const LAST = {};
+for (const key of Object.keys(IDEAS)) {
+  const base = G[key]; if (!base) continue;
+  const pool = [base, ...IDEAS[key]];
+  G[key] = () => { const last = LAST[key] === undefined ? 0 : LAST[key]; const opts = pool.map((_, i) => i).filter(i => i !== last); const i = pick(opts); LAST[key] = i; return pool[i](); };
+}
+
 /* Re-roll values until four distinct, meaningful options come out. */
 for (const k of Object.keys(G)) { const f = G[k]; G[k] = () => { for (let i = 0; i < 60; i++) { try { return f(); } catch (e) { if (e.message !== 'retry') throw e; } } mk.lax = true; try { return f(); } finally { mk.lax = false; } }; }
 window.GEN = G;
