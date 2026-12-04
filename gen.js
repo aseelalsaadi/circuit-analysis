@@ -889,6 +889,7 @@ for (const k of ['ch10.ex.1.0', 'ch10.ex.1.1', 'ch10.quiz.0', 'ch10.quiz.3', 'ch
 for (const k of ['ch10.ex.2.0', 'exam.14', 'ch10.quiz.1', 'ch10.quiz.2']) add(k, CI.ccombo);
 for (const k of ['ch11.ex.1.0', 'ch11.ex.2.0', 'ch11.ex.3.1', 'ch11.quiz.0', 'ch11.quiz.4', 'exam.11', 'exam.12', 'exam.13']) add(k, CI.rl2, CI.rlshort);
 for (const k of ['ch11.quiz.1', 'ch11.quiz.2', 'ch11.quiz.3']) add(k, CI.lcombo, CI.rl2);
+add('ch10.ex.3.0', CI.cinit, CI.ccombo, CI.disch); add('ch11.ex.3.0', CI.lcombo, CI.rlshort, CI.rl2);
 
 /* Deal question TYPES from a shuffled deck per question: every click is a different
    type until all have been used, then the deck reshuffles (never repeating the last one).
