@@ -726,6 +726,170 @@ add('ch11.quiz.2', IND[2], IND[3], () => { const n = pick([2, 3, 4]), l = pick([
 add('ch11.quiz.3', IND[5], CAP[5]);
 add('ch11.quiz.4', IND[4], IND[1]);
 
+/* ================= Question types with their own circuits ================= */
+const S2 = (pairs) => pairs.map(([a, b]) => [a, b]);
+const CI = {};
+CI.ladder = () => { const r1 = pick([1, 2, 3, 4]), r2 = pick([3, 6, 12]), r3 = pick([1, 2, 4]), r4 = pick([2, 4, 6]), E = pick([12, 18, 24, 30, 36]);
+  const R34 = r3 + r4, Rp = par(r2, R34), I = E / (r1 + Rp), I4 = I * r2 / (r2 + R34);
+  return X('Find the current I4 in R4.', am(I4),
+    [[am(I), 'That is the total current from the source; it splits at the R2 node.'], [am(I * R34 / (r2 + R34)), 'That is the current in R2.'], [am(E / (r1 + r3 + r4)), 'You ignored the R2 branch.']],
+    `R3 + R4 = ${R34} Ω, ∥ R2 = ${om(Rp)}, + R1 → R<sub>T</sub> = ${om(r1 + Rp)}. I = ${am(I)}. Divider: I4 = ${am(I)} × ${r2}/(${r2} + ${R34}) = ${am(I4)}.`, 'n_ladder',
+    [['E = 24 V', `E = ${E} V`], ['R1 = 2 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 1 Ω', `R3 = ${r3} Ω`], ['R4 = 2 Ω', `R4 = ${r4} Ω`]]); };
+CI.ladderRT = () => { const r1 = pick([1, 2, 3, 4]), r2 = pick([3, 6, 12]), r3 = pick([1, 2, 4]), r4 = pick([2, 4, 6]), R = r1 + par(r2, r3 + r4);
+  return X('What total resistance does the source see?', om(R),
+    [[om(r1 + r2 + r3 + r4), 'R2 is a shunt branch, not in series.'], [om(r1 + par(r2, r3) + r4), 'R3 and R4 are in series with each other first; that pair is in parallel with R2.'], [om(par(r1 + r2, r3 + r4)), 'R1 carries the full current, so it is in series.']],
+    `Start at the far end: R3 + R4 = ${r3 + r4} Ω, ∥ R2 = ${om(par(r2, r3 + r4))}, + R1 = ${om(R)}.`, 'n_ladder',
+    [['R1 = 2 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 1 Ω', `R3 = ${r3} Ω`], ['R4 = 2 Ω', `R4 = ${r4} Ω`], ['I4', ''], ['Ladder: find the current I4 in R4', 'Ladder: find R_T seen by the source']]); };
+CI.vdiv = () => { const r1 = pick([1, 2, 3, 4]), r2 = pick([1, 2, 3, 5]), r3 = pick([1, 2, 4, 6]), E = pick([12, 18, 24, 30]), S = r1 + r2 + r3, va = E * (r2 + r3) / S, vb = E * r3 / S;
+  const A = (a, b) => `V<sub>a</sub> = ${vo(a)}, V<sub>b</sub> = ${vo(b)}`;
+  return X('Find the node voltages V<sub>a</sub> and V<sub>b</sub>, measured to ground.', A(va, vb),
+    [[A(E * r2 / S, vb), 'A node voltage to ground includes EVERY resistor below that node.'], [A(E * r1 / S, E * (r1 + r2) / S), 'You measured from the top; ground is at the bottom.'], [A(2 * E / 3, E / 3), 'Equal thirds only if the resistors are equal.']],
+    `Current I = ${E}/${S} kΩ. V<sub>a</sub> = I(R2 + R3) = ${vo(va)}, V<sub>b</sub> = I·R3 = ${vo(vb)}.`, 'n_vdiv',
+    [['E = 30 V', `E = ${E} V`], ['R1 = 2 kΩ', `R1 = ${r1} kΩ`], ['R2 = 3 kΩ', `R2 = ${r2} kΩ`], ['R3 = 1 kΩ', `R3 = ${r3} kΩ`]]); };
+CI.mixed = () => { const r1 = pick([2, 3, 4, 6]), [r2, r3] = pick([[6, 12], [6, 3], [4, 4], [12, 4], [3, 6]]), E = pick([12, 18, 24, 30]), Rp = par(r2, r3), V = E * Rp / (r1 + Rp);
+  return X('Find V3, the voltage across R3.', vo(V),
+    [[vo(E * r3 / (r1 + r3)), 'R2 is in parallel with R3; combine them first.'], [vo(E * r1 / (r1 + Rp)), 'That is the voltage across R1.'], [vo(E), 'R1 takes part of the voltage.']],
+    `R2 ∥ R3 = ${om(Rp)}. Divider: V3 = ${E} × ${fx(Rp)}/(${r1} + ${fx(Rp)}) = ${vo(V)}. R2 and R3 share this voltage.`, 'n_mixed',
+    [['E = 18 V', `E = ${E} V`], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 12 Ω', `R3 = ${r3} Ω`]]); };
+CI.mixedP = () => { const r1 = pick([2, 3, 4, 6]), [r2, r3] = pick([[6, 12], [6, 3], [4, 4], [12, 4]]), E = pick([12, 18, 24]), Rp = par(r2, r3), V = E * Rp / (r1 + Rp), P = V * V / r3;
+  return X('How much power does R3 dissipate?', wa(P),
+    [[wa(E * E / r3), 'R3 doesn’t get the full source voltage.'], [wa(V * V / Rp), 'That is the power in R2 and R3 together.'], [wa(V / r3), 'That is the current, not the power.']],
+    `V3 = ${vo(V)} (divider with R2 ∥ R3 = ${om(Rp)}). P = V²/R3 = ${wa(P)}.`, 'n_mixed',
+    [['E = 18 V', `E = ${E} V`], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 12 Ω', `R3 = ${r3} Ω`], ['Find V3, the voltage across R3', 'Find the power in R3']]); };
+CI.short = () => { const r1 = pick([2, 3, 4, 5]), r2 = pick([3, 6, 12]), r3 = pick([2, 3, 6]), r4 = pick([1, 2, 5, 8]);
+  return X('Find R<sub>ab</sub>. Notice the wire on the right.', om(r1 + r4),
+    [[om(r1 + par(r2, r3) + r4), 'The wire is in parallel with R2 and R3, so it shorts them both out (0 Ω).'], [om(r1 + r2 + r3 + r4), 'R2 and R3 aren’t in series, and they are shorted anyway.'], [om(par(r2, r3)), 'R1 and R4 still carry the current; only the parallel group is shorted.']],
+    `R2, R3 and the wire all sit between the same two nodes. Anything in parallel with a wire is 0 Ω, so R<sub>ab</sub> = ${r1} + ${r4} = ${om(r1 + r4)}.`, 'n_short',
+    [['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['R3 = 3 Ω', `R3 = ${r3} Ω`], ['R4 = 5 Ω', `R4 = ${r4} Ω`]]); };
+CI.kvl = () => { const E1 = pick([20, 24, 30, 36]), E2 = pick([4, 6, 8, 10]), V1 = pick([3, 5, 6, 9]); const Vx = E1 - V1 - E2; if (Vx <= 0) throw new Error('retry');
+  return X('Use KVL to find V<sub>x</sub> (polarity as marked).', vo(Vx),
+    [[vo(E1 + E2 - V1), 'E2’s + terminal faces the same way as E1’s, so it opposes going around the loop.'], [vo(E1 - V1), 'You left E2 out of the loop.'], [vo(E1 + V1 - E2), 'Going clockwise you meet V1’s + side first, so it is a drop, not a rise.']],
+    `Clockwise from the bottom-left: +${E1} − ${V1} − ${E2} − V<sub>x</sub> = 0, so V<sub>x</sub> = ${vo(Vx)}.`, 'n_kvl',
+    [['E1 = 24 V', `E1 = ${E1} V`], ['V1 = 6 V', `V1 = ${V1} V`], ['E2 = 8 V', `E2 = ${E2} V`]]); };
+CI.kcl = () => { const I1 = pick([3, 4, 5, 6, 8]), I3 = pick([1, 2, 3, 4]), I2 = pick([1, 2, 3, 5]); const I4 = I1 + I3 - I2; if (I4 <= 0) throw new Error('retry');
+  return X('Use KCL to find I4.', am(I4),
+    [[am(I1 + I2 + I3), 'I2 LEAVES the node; it doesn’t add to what goes in.'], [am(Math.abs(I1 - I3 - I2)), 'I3 points INTO the node.'], [am(I1 + I3), 'Both I2 and I4 leave; I2 takes its share.']],
+    `In: I1 + I3 = ${I1 + I3} A. Out: I2 + I4. So I4 = ${I1 + I3} − ${I2} = ${am(I4)}.`, 'n_kcl',
+    [['I1 = 5 A', `I1 = ${I1} A`], ['I2 = 3 A', `I2 = ${I2} A`], ['I3 = 4 A', `I3 = ${I3} A`]]); };
+CI.conv2 = () => { const E1 = pick([10, 12, 18, 24]), E2 = pick([4, 6, 9, 12]), r1 = pick([2, 3, 4, 6]), r2 = pick([2, 3, 6]), rl = pick([3, 4, 6, 12]);
+  const V = (E1 / r1 + E2 / r2) / (1 / r1 + 1 / r2 + 1 / rl);
+  return X('Convert both sources to current sources, then find the load voltage V.', vo(V),
+    [[vo((E1 + E2) / 2), 'Averaging ignores the resistors.'], [vo((E1 / r1 + E2 / r2) / (1 / r1 + 1 / r2)), 'You left out R<sub>L</sub>; it is in parallel too.'], [vo(E1 * rl / (r1 + rl)), 'You ignored E2.']],
+    `I<sub>1</sub> = ${E1}/${r1} = ${am(E1 / r1)}, I<sub>2</sub> = ${E2}/${r2} = ${am(E2 / r2)}. All resistors end up in parallel: ${r1} ∥ ${r2} ∥ ${rl} = ${om(1 / (1 / r1 + 1 / r2 + 1 / rl))}. V = ${am(E1 / r1 + E2 / r2)} × that = ${vo(V)}.`, 'n_conv2',
+    [['E1 = 12 V', `E1 = ${E1} V`], ['R1 = 3 Ω', `R1 = ${r1} Ω`], ['RL = 6 Ω', `RL = ${rl} Ω`], ['R2 = 6 Ω', `R2 = ${r2} Ω`], ['E2 = 6 V', `E2 = ${E2} V`]]); };
+CI.isloop = () => { const Is = pick([2, 3, 4, 5]), r1 = pick([2, 3, 4, 6]), r2 = pick([1, 2, 3, 4]), E = pick([2, 4, 6, 8]); const Eq = Is * r1; if (Eq <= E) throw new Error('retry'); const I = (Eq - E) / (r1 + r2);
+  return X('Convert the current source, then find I.', am(I),
+    [[am((Eq + E) / (r1 + r2)), 'E’s + side faces the converted source’s + side, so they oppose.'], [am(Eq / (r1 + r2)), 'You left E out.'], [am((Eq - E) / r2), 'After conversion R1 is in SERIES with R2.']],
+    `${Is} A ∥ ${r1} Ω → ${vo(Eq)} in series with ${r1} Ω. Single loop: I = (${fx(Eq)} − ${E})/(${r1} + ${r2}) = ${am(I)}.`, 'n_isloop',
+    [['I = 3 A', `I = ${Is} A`], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 2 Ω', `R2 = ${r2} Ω`], ['E = 6 V', `E = ${E} V`]]); };
+CI.dynet = () => { const a = pick([3, 6, 9, 12]), [c, d] = pick2([1, 2, 3, 4, 5, 6]), y = a / 3, R = y + par(y + c, y + d);
+  return X('The top triangle R1–R2–R5 is an equal Δ. Use Δ → Y to find R<sub>T</sub> seen by E.', om(R),
+    [[om(par(a + c, a + d)), 'Removing R5 only works for a balanced bridge; this one isn’t.'], [om(3 * a + par(3 * a + c, 3 * a + d)), 'Δ → Y DIVIDES by 3 (Y arms = R/3).'], [om(y + par(c, d)), 'Each Y arm stays in series with the resistor below it.']],
+    `Y arms = ${a}/3 = ${om(y)}. Top arm in series with [(${fx(y)} + ${c}) ∥ (${fx(y)} + ${d})] = ${om(y)} + ${om(par(y + c, y + d))} = ${om(R)}.`, 'n_dynet',
+    [['R1 = 6 Ω', `R1 = ${a} Ω`], ['R2 = 6 Ω', `R2 = ${a} Ω`], ['R3 = 2 Ω', `R3 = ${c} Ω`], ['R4 = 4 Ω', `R4 = ${d} Ω`], ['R5 = 6 Ω', `R5 = ${a} Ω`]]); };
+CI.meshcs = () => { const E = pick([10, 12, 18, 24]), r1 = pick([1, 2, 3, 4]), r2 = pick([2, 4, 6]), r3 = pick([1, 3, 5]), Is = pick([1, 2, 3]); const I1 = (E + r2 * Is) / (r1 + r2);
+  return X('Find the mesh current I1.', am(I1),
+    [[am((E - r2 * Is) / (r1 + r2)), 'The source arrow points down, so clockwise I2 = +Is; the shared term is −R2·I2.'], [am(E / (r1 + r2)), 'You ignored mesh 2: I2 = Is flows through R2 too.'], [am((E + r2 * Is) / (r1 + r2 + r3)), 'R3 is only in mesh 2; it doesn’t appear in mesh 1’s equation.']],
+    `Outer-branch current source: I2 = ${Is} A. Mesh 1: ${E} = ${r1}I1 + ${r2}(I1 − ${Is}) → I1 = ${am(I1)}. R3 doesn’t matter.`, 'n_meshcs',
+    [['E = 12 V', `E = ${E} V`], ['R1 = 2 Ω', `R1 = ${r1} Ω`], ['R2 = 4 Ω', `R2 = ${r2} Ω`], ['R3 = 3 Ω', `R3 = ${r3} Ω`], ['Is = 2 A', `Is = ${Is} A`]]); };
+CI.nodal2 = () => { const I1 = pick([2, 3, 4, 6]), I2 = pick([1, 2, 3]), r1 = pick([2, 4]), r2 = pick([2, 4, 6]), r3 = pick([2, 4]);
+  const a = 1 / r1 + 1 / r2, b = -1 / r2, d = 1 / r2 + 1 / r3, det = a * d - b * b, v1 = (I1 * d - b * I2) / det, v2 = (a * I2 - b * I1) / det;
+  const A = (x, y) => `V1 = ${vo(x)}, V2 = ${vo(y)}`;
+  return X('Find V1 and V2.', A(v1, v2),
+    [[A(I1 * r1, I2 * r3), 'The nodes are linked by R2; each source affects both voltages.'], [A(v2, v1), 'Swapped.'], [A((I1 + I2) * par(r1, r3), (I1 + I2) * par(r1, r3)), 'V1 = V2 only if R2 were a wire.']],
+    `Node 1: V1(1/${r1} + 1/${r2}) − V2/${r2} = ${I1}. Node 2: V2(1/${r2} + 1/${r3}) − V1/${r2} = ${I2}. Solving: ${A(v1, v2)}.`, 'n_nodal2',
+    [['I1 = 4 A', `I1 = ${I1} A`], ['R1 = 2 Ω', `R1 = ${r1} Ω`], ['R2 = 4 Ω', `R2 = ${r2} Ω`], ['R3 = 4 Ω', `R3 = ${r3} Ω`], ['I2 = 2 A', `I2 = ${I2} A`]]); };
+CI.sup2 = () => { const E1 = pick([12, 18, 24]), E2 = pick([6, 9, 12]), [r1, r2, r3] = pick([[2, 2, 4], [4, 4, 2], [3, 6, 2], [2, 4, 4], [6, 3, 6]]); const g = 1 / r1 + 1 / r2 + 1 / r3, a = E1 / r1 / g / r3, b = E2 / r2 / g / r3;
+  return X('Use superposition to find I3.', am(a + b),
+    [[am(a), `Only E1’s part (E2 shorted).`], [am(b), `Only E2’s part (E1 shorted).`], [am((E1 + E2) / (r1 + r2 + r3)), 'Each source sees the other two resistors in PARALLEL, not everything in series.']],
+    `E1 alone: R2 ∥ R3, divider → I3' = ${am(a)}. E2 alone: R1 ∥ R3 → I3'' = ${am(b)}. Both push down: I3 = ${am(a + b)}.`, 'n_sup2',
+    [['E1 = 12 V', `E1 = ${E1} V`], ['R1 = 2 Ω', `R1 = ${r1} Ω`], ['R3 = 4 Ω', `R3 = ${r3} Ω`], ['R2 = 2 Ω', `R2 = ${r2} Ω`], ['E2 = 6 V', `E2 = ${E2} V`]]); };
+CI.supis = () => { const E = pick([6, 10, 12, 20]), [r1, r2] = pick([[5, 5], [4, 4], [2, 6], [6, 3], [10, 10]]), r3 = pick([2, 5, 10, 20]), Is = pick([1, 2, 3]); const a = E * r2 / (r1 + r2), b = Is * par(r1, r2);
+  return X('Use superposition to find V2.', vo(a + b),
+    [[vo(a), 'Only the voltage source’s part.'], [vo(b), 'Only the current source’s part.'], [vo((E / r1 + Is) / (1 / r1 + 1 / r2 + 1 / r3)), 'R3 is in SERIES with an ideal current source, so it changes nothing.']],
+    `E alone (Is open): ${E} × ${r2}/(${r1} + ${r2}) = ${vo(a)}. Is alone (E shorted): ${Is} × (${r1} ∥ ${r2}) = ${vo(b)}. V2 = ${vo(a + b)}. R3 never matters.`, 'n_supis',
+    [['E = 10 V', `E = ${E} V`], ['R1 = 5 Ω', `R1 = ${r1} Ω`], ['R2 = 5 Ω', `R2 = ${r2} Ω`], ['R3 = 10 Ω', `R3 = ${r3} Ω`], ['Is = 2 A', `Is = ${Is} A`]]); };
+CI.this = () => { const Is = pick([1, 2, 3, 4]), r1 = pick([2, 4, 6, 8]), r2 = pick([1, 2, 3, 5]);
+  return X('Find the Thévenin equivalent at a–b.', ET(Is * r1, r1 + r2),
+    [[ET(Is * r1, par(r1, r2)), 'With the current source OPEN, R1 and R2 are in series from a–b.'], [ET(Is * (r1 + r2), r1 + r2), 'With a–b open no current flows in R2, so it drops nothing.'], [ET(Is * r2, r2), 'All of Is flows through R1 when a–b is open.']],
+    `R<sub>Th</sub>: source open → R1 + R2 = ${om(r1 + r2)}. E<sub>Th</sub>: all ${Is} A flows in R1 → ${vo(Is * r1)}; R2 carries nothing.`, 'n_this',
+    [['Is = 3 A', `Is = ${Is} A`], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 2 Ω', `R2 = ${r2} Ω`]]); };
+CI.thbr = () => { const E = pick([12, 18, 24, 30]), r1 = pick([2, 3, 6]), r2 = pick([3, 6, 12]), r3 = pick([3, 6, 4]), r4 = pick([2, 6, 4]); const va = E * r3 / (r1 + r3), vb = E * r4 / (r2 + r4), e = Math.abs(va - vb); if (e < 0.3) throw new Error('retry');
+  const rth = par(r1, r3) + par(r2, r4);
+  return X('With the middle resistor removed, find the Thévenin equivalent between a and b (E<sub>Th</sub> as a magnitude).', ET(e, rth),
+    [[ET(e, par(r1, r2) + par(r3, r4)), 'With E shorted, top and bottom join: a sees R1 ∥ R3, b sees R2 ∥ R4.'], [ET(va + vb, rth), 'E<sub>Th</sub> is the DIFFERENCE V<sub>a</sub> − V<sub>b</sub>.'], [ET(e, r1 + r2 + r3 + r4), 'R<sub>Th</sub> isn’t a series sum.']],
+    `V<sub>a</sub> = ${E} × ${r3}/${r1 + r3} = ${vo(va)}, V<sub>b</sub> = ${E} × ${r4}/${r2 + r4} = ${vo(vb)}, E<sub>Th</sub> = ${vo(e)}. R<sub>Th</sub> = (${r1} ∥ ${r3}) + (${r2} ∥ ${r4}) = ${om(rth)}.`, 'n_thbr',
+    [['E = 18 V', `E = ${E} V`], ['R1 = 6 Ω', `R1 = ${r1} Ω`], ['R2 = 3 Ω', `R2 = ${r2} Ω`], ['R3 = 3 Ω', `R3 = ${r3} Ω`], ['R4 = 6 Ω', `R4 = ${r4} Ω`]]); };
+CI.norton = () => { const E = pick([12, 18, 24, 36]), r1 = pick([2, 3, 4, 6]), r2 = pick([4, 6, 12]), r3 = pick([1, 2, 3, 4]); const Itot = E / (r1 + par(r2, r3)), IN = Itot * r2 / (r2 + r3), RN = par(r1, r2) + r3;
+  return X('Find the Norton equivalent at a–b.', NT(IN, RN),
+    [[NT(E / r1, RN), 'With a–b shorted, R2 and R3 share the current; it isn’t just E/R1.'], [NT(IN, r1 + r2 + r3), 'Source shorted: R1 ∥ R2, then + R3.'], [NT(E / (r1 + r3), RN), 'R2 still takes part of the current.']],
+    `Short a–b: R3 ∥ R2 = ${om(par(r2, r3))}, I = ${E}/(${r1} + ${fx(par(r2, r3))}) = ${am(Itot)}, I<sub>N</sub> = ${am(Itot)} × ${r2}/(${r2} + ${r3}) = ${am(IN)}. R<sub>N</sub> = (${r1} ∥ ${r2}) + ${r3} = ${om(RN)}.`, 'n_norton',
+    [['E = 24 V', `E = ${E} V`], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 12 Ω', `R2 = ${r2} Ω`], ['R3 = 3 Ω', `R3 = ${r3} Ω`]]); };
+CI.mpt2 = () => { const Is = pick([2, 3, 4, 5]), r1 = pick([2, 4, 6, 8]), r2 = pick([1, 2, 4]); const rth = r1 + r2, eth = Is * r1, P = eth * eth / (4 * rth);
+  const A = (r, p) => `R<sub>L</sub> = ${om(r)}, P = ${wa(p)}`;
+  return X('Choose R<sub>L</sub> for maximum power. What is that power?', A(rth, P),
+    [[A(par(r1, r2), eth * eth / (4 * par(r1, r2))), 'Source OPEN for R<sub>Th</sub>: R1 and R2 are in series.'], [A(rth, eth * eth / rth), 'You forgot the 4 in E²/(4R).'], [A(r1, Is * Is * r1 / 4), 'R<sub>Th</sub> includes R2.']],
+    `R<sub>Th</sub> = ${r1} + ${r2} = ${om(rth)}, E<sub>Th</sub> = ${Is} × ${r1} = ${vo(eth)}. P<sub>max</sub> = ${fx(eth)}²/(4 × ${rth}) = ${wa(P)}.`, 'n_mpt2',
+    [['Is = 4 A', `Is = ${Is} A`], ['R1 = 6 Ω', `R1 = ${r1} Ω`], ['R2 = 2 Ω', `R2 = ${r2} Ω`]]); };
+CI.ccombo = () => { const c1 = pick([2, 3, 4, 6, 12]), c2 = pick([1, 2, 3, 4]), c3 = pick([1, 2, 3, 5]), E = pick([6, 9, 12, 18, 24]); const c23 = c2 + c3, ct = par(c1, c23), v1 = E * c23 / (c1 + c23);
+  const A = (c, v) => `C<sub>T</sub> = ${fx(c)} µF, V<sub>C1</sub> = ${vo(v)}`;
+  return X('Find C<sub>T</sub> and the voltage across C1.', A(ct, v1),
+    [[A(c1 + c23, E), 'C1 is in SERIES with the C2 ∥ C3 group.'], [A(ct, E * c1 / (c1 + c23)), 'In series, the SMALLER capacitance takes the bigger voltage.'], [A(par(par(c1, c2), c3), v1), 'C2 and C3 are in parallel: they add.']],
+    `C2 ∥ C3 = ${c23} µF. In series with C1: ${c1} × ${c23}/(${c1} + ${c23}) = ${fx(ct)} µF. V<sub>C1</sub> = ${E} × ${c23}/(${c1} + ${c23}) = ${vo(v1)}.`, 'n_ccombo',
+    [['E = 12 V', `E = ${E} V`], ['C1 = 6 µF', `C1 = ${c1} µF`], ['C2 = 2 µF', `C2 = ${c2} µF`], ['C3 = 1 µF', `C3 = ${c3} µF`]]); };
+CI.disch = () => { const E = pick([10, 12, 20, 24]), [r1, r2] = pick([[4, 4], [2, 6], [6, 3], [10, 10], [3, 6]]), c = pick([10, 20, 50]), n = pick([1, 2]); const tau = par(r1, r2) * c, t = n * tau;
+  return X(`The switch has been closed a long time and opens at t = 0. Find v<sub>C</sub> at t = ${fx(t)} ms.`, vo(E * Math.exp(-n)),
+    [[vo(E * Math.exp(-t / (r1 * c))), 'C discharges through BOTH resistors in parallel.'], [vo(E * Math.exp(-t / ((r1 + r2) * c))), 'R1 and R2 are in parallel with C, not in series.'], [vo(E * (1 - Math.exp(-n))), 'This is a discharge, not a charge.']],
+    `Before: v<sub>C</sub> = ${E} V. After: τ = (${r1} ∥ ${r2}) kΩ × ${c} µF = ${fx(tau)} ms. v = ${E}e<sup>−${fx(t)}/${fx(tau)}</sup> = ${vo(E * Math.exp(-n))}.`, 'n_disch',
+    [['E = 20 V', `E = ${E} V`], ['R1 = 4 kΩ', `R1 = ${r1} kΩ`], ['R2 = 4 kΩ', `R2 = ${r2} kΩ`], ['C = 10 µF', `C = ${c} µF`]]); };
+CI.cinit = () => { const E = pick([12, 18, 20, 24]), V0 = pick([2, 4, 5, 6, 8]), R = pick([1, 2, 4, 5]), c = pick([10, 20, 50]), which = pick(['i', 'v']);
+  const subs = [['E = 12 V', `E = ${E} V`], ['R = 2 kΩ', `R = ${R} kΩ`], ['C = 50 µF', `C = ${c} µF`], ['The capacitor already holds v_C(0) = 4 V. The switch closes at t = 0.', `The capacitor already holds v_C(0) = ${V0} V. The switch closes at t = 0.`]];
+  if (which === 'i') return X('What current flows at t = 0⁺?', am((E - V0) / (R * 1e3)),
+    [[am(E / (R * 1e3)), `The capacitor already holds ${V0} V, so R only sees E − ${V0}.`], [am(V0 / (R * 1e3)), 'R sees the DIFFERENCE between E and v<sub>C</sub>.'], ['0 A', 'v<sub>C</sub> is below E, so current flows.']],
+    `v<sub>C</sub> can’t jump, so v<sub>R</sub>(0⁺) = ${E} − ${V0} = ${E - V0} V, i = ${E - V0}/${R} kΩ = ${am((E - V0) / (R * 1e3))}.`, 'n_cinit', subs);
+  return X(`What is v<sub>C</sub> one τ (${se(R * c * 1e-3)}) after the switch closes?`, vo(V0 + 0.632 * (E - V0)),
+    [[vo(0.632 * E), 'It starts at the initial value, not 0 V.'], [vo(V0 + 0.368 * (E - V0)), 'After one τ, 63.2% of the change is done.'], [vo(E), 'Full charge takes about 5τ.']],
+    `v = ${E} + (${V0} − ${E})e<sup>−1</sup> = ${V0} + 0.632 × ${E - V0} = ${vo(V0 + 0.632 * (E - V0))}.`, 'n_cinit', subs); };
+CI.lcombo = () => { const l1 = pick([1, 2, 4, 5]), [l2, l3] = pick([[6, 3], [4, 4], [12, 6], [2, 6], [10, 15]]), LT = l1 + par(l2, l3);
+  return X('Find L<sub>T</sub> between a and b.', eng(LT, 'H'),
+    [[eng(l1 + l2 + l3, 'H'), 'L2 and L3 are in parallel.'], [eng(par(l1, l2 + l3), 'H'), 'L1 carries the full current: series.'], [eng(par(par(l1, l2), l3), 'H'), 'Only L2 and L3 are in parallel.']],
+    `Inductors combine like resistors: L2 ∥ L3 = ${eng(par(l2, l3), 'H')}, + L1 = ${eng(LT, 'H')}.`, 'n_lcombo',
+    [['L1 = 4 H', `L1 = ${l1} H`], ['L2 = 6 H', `L2 = ${l2} H`], ['L3 = 3 H', `L3 = ${l3} H`]]); };
+CI.rl2 = () => { const E = pick([12, 24, 36]), r1 = pick([2, 3, 4, 6]), r2 = pick([6, 12, 4]), L = pick([1, 2, 3]); const rt = par(r1, r2), tau = L / rt, If = E / r1;
+  const A = (t, i) => `τ = ${se(t)}, i<sub>L</sub>(∞) = ${am(i)}`;
+  return X('Find τ and the final inductor current.', A(tau, If),
+    [[A(L / r1, If), 'Sources off: R1 and R2 are in parallel as seen by L.'], [A(L / (r1 + r2), E / (r1 + r2)), 'In steady state L shorts R2, and τ uses R1 ∥ R2.'], [A(tau, E / (r1 + r2)), 'In steady state L is a wire across R2, so i<sub>L</sub> = E/R1.']],
+    `R<sub>Th</sub> seen by L = ${r1} ∥ ${r2} = ${om(rt)}, τ = ${L}/${fx(rt)} = ${se(tau)}. Steady state: L shorts R2 → i<sub>L</sub> = ${E}/${r1} = ${am(If)}.`, 'n_rl2',
+    [['E = 24 V', `E = ${E} V`], ['R1 = 4 Ω', `R1 = ${r1} Ω`], ['R2 = 12 Ω', `R2 = ${r2} Ω`], ['L = 3 H', `L = ${L} H`]]); };
+CI.rlshort = () => { const E = pick([12, 18, 24]), r1 = pick([2, 3, 4, 6]), r2 = pick([2, 4, 6]), L = pick([1, 2, 4]); const i0 = E / (r1 + r2), f = E / r1, k = r1 / L;
+  const form = (a, b, kk) => `${fx(a)} − ${fx(a - b)}e<sup>−${fx(kk)}t</sup> A`;
+  return X('The switch shorts R2 at t = 0. Find i<sub>L</sub>(t).', form(f, i0, k),
+    [[form(f, i0, (r1 + r2) / L), 'After the switch closes, R2 is shorted: τ = L/R1.'], [form(f, 0, k), `i<sub>L</sub> starts at ${am(i0)}, not 0.`], [form(E / (r1 + r2), i0, k), `The final current is E/R1 = ${am(f)}.`]],
+    `i(0) = ${E}/(${r1} + ${r2}) = ${am(i0)}, i(∞) = ${E}/${r1} = ${am(f)}, τ = ${L}/${r1} = ${se(1 / k)}. i = ${fx(f)} + (${fx(i0)} − ${fx(f)})e<sup>−t/τ</sup>.`, 'n_rlshort',
+    [['E = 12 V', `E = ${E} V`], ['R1 = 2 Ω', `R1 = ${r1} Ω`], ['R2 = 4 Ω', `R2 = ${r2} Ω`], ['L = 2 H', `L = ${L} H`]]); };
+/* put circuit types into the pools (and replace text-only duplicates) */
+const swapIn = (arr, i, fn) => { const old = arr[i]; arr[i] = fn; for (const k of Object.keys(IDEAS)) IDEAS[k] = IDEAS[k].map(f => f === old ? fn : f); };
+swapIn(SUP, 0, CI.sup2);          // text two-source version → its circuit
+swapIn(DIV, 4, CI.ladder);         // three-branch text → ladder circuit
+swapIn(NM, 0, CI.conv2);           // Millman text → circuit
+swapIn(REQ, 2, CI.ladderRT);       // ladder text → circuit
+for (const k of ['found.ex.1.0', 'found.ex.1.1', 'exam.0']) add(k, CI.vdiv, CI.mixed, CI.mixedP);
+for (const k of ['found.quiz.0', 'found.quiz.3']) add(k, CI.short, CI.mixed);
+add('found.quiz.2', CI.kvl, CI.kcl); add('found.quiz.1', CI.kcl, CI.short);
+for (const k of ['ch8.ex.1.0', 'ch8.ex.1.1']) add(k, CI.conv2, CI.isloop);
+for (const k of ['ch8.ex.2.0', 'exam.1']) add(k, CI.dynet);
+for (const k of ['ch8.ex.3.0', 'ch8.quiz.1']) add(k, CI.dynet, CI.thbr);
+for (const k of ['ch8.quiz.0', 'ch8.quiz.2', 'ch8.quiz.3', 'ch8.quiz.4', 'exam.2', 'exam.3', 'exam.4']) add(k, CI.meshcs, CI.nodal2, CI.kvl);
+for (const k of ['ch9.ex.1.0', 'ch9.quiz.1', 'exam.5']) add(k, CI.supis);
+for (const k of ['ch9.quiz.2', 'exam.6']) add(k, CI.sup2, CI.supis);
+for (const k of ['ch9.ex.2.0', 'ch9.ex.2.1', 'ch9.quiz.0', 'exam.7']) add(k, CI.this, CI.thbr, CI.norton);
+for (const k of ['ch9.ex.3.0', 'ch9.quiz.3', 'exam.8']) add(k, CI.mpt2);
+add('ch9.quiz.4', CI.mpt2);
+for (const k of ['ch10.ex.1.0', 'ch10.ex.1.1', 'ch10.quiz.0', 'ch10.quiz.3', 'ch10.quiz.4', 'exam.9', 'exam.10']) add(k, CI.disch, CI.cinit);
+for (const k of ['ch10.ex.2.0', 'exam.14', 'ch10.quiz.1', 'ch10.quiz.2']) add(k, CI.ccombo);
+for (const k of ['ch11.ex.1.0', 'ch11.ex.2.0', 'ch11.ex.3.1', 'ch11.quiz.0', 'ch11.quiz.4', 'exam.11', 'exam.12', 'exam.13']) add(k, CI.rl2, CI.rlshort);
+for (const k of ['ch11.quiz.1', 'ch11.quiz.2', 'ch11.quiz.3']) add(k, CI.lcombo, CI.rl2);
+
 /* Deal question TYPES from a shuffled deck per question: every click is a different
    type until all have been used, then the deck reshuffles (never repeating the last one).
    A type that needs re-rolling re-rolls its own numbers; it never falls back to another type. */
@@ -734,11 +898,15 @@ const DECK = {}, LAST = {};
 for (const key of Object.keys(IDEAS)) {
   const base = G[key]; if (!base) continue;
   const pool = [base, ...IDEAS[key]].map(reroll);
+  // which types draw a circuit? (sample each once)
+  const hasCirc = pool.map(f => { try { return !!f().img; } catch (e) { return false; } });
   G[key] = () => {
     if (!DECK[key] || !DECK[key].length) {
       const last = LAST[key] === undefined ? 0 : LAST[key];          // the base type is what you saw first
-      const rest = shuffle(pool.map((_, i) => i).filter(i => i !== last));
-      DECK[key] = LAST[key] === undefined ? rest : rest.concat([last]);   // the last-seen type goes to the back
+      const idx = pool.map((_, i) => i).filter(i => i !== last);
+      // circuit questions first (each a different circuit/idea), then the short concept/number ones
+      DECK[key] = shuffle(idx.filter(i => hasCirc[i])).concat(shuffle(idx.filter(i => !hasCirc[i])));
+      if (LAST[key] !== undefined) DECK[key].push(last);
     }
     const i = DECK[key].shift(); LAST[key] = i; return pool[i]();
   };
